@@ -36,11 +36,13 @@ static const struct { uintptr_t address; uint32_t mask; bool set; } setup[] = {
 
 static uint32_t readReg(struct M5ClassicBus* bus, uintptr_t address)
 {
+    bus->io_reads++;
     return bus->io.read(bus->io.opaque,address);
 }
 
 static void writeReg(struct M5ClassicBus* bus, uintptr_t address, uint32_t value)
 {
+    bus->io_writes++;
     bus->io.write(bus->io.opaque,address,value);
 }
 
@@ -79,7 +81,26 @@ static bool update(struct M5ClassicBus* bus, uintptr_t address, uint32_t mask,
                    uint32_t value, unsigned int stage)
 {
     if (bus->error) return false;
-    uint32_t expected=(readReg(bus,address) & ~mask) | (value & mask);
+    if (bus->optimized) {
+        for (unsigned int i=0;i<3;i++) {
+            unsigned int slot;
+            if (address==banks[i].direction) slot=2*i;
+            else if (address==banks[i].output) slot=2*i+1;
+            else continue;
+            uint32_t expected=(bus->gpio_latches[slot] & ~mask) | (value & mask);
+            if (expected!=bus->gpio_latches[slot]) {
+                writeReg(bus,address,expected);
+                bus->gpio_latches[slot]=expected;
+            }
+            return true;
+        }
+    }
+    uint32_t observed=readReg(bus,address);
+    uint32_t expected=(observed & ~mask) | (value & mask);
+    // These are plain level/latch registers, not command/FIFO registers.
+    // Retain a hardware read, but avoid rewriting and rereading an already
+    // correct value. Explicit packet setup/strobe/settle guards remain.
+    if (expected==observed) return true;
     writeReg(bus,address,expected);
     return expect(bus,address,mask,expected,stage);
 }
@@ -87,6 +108,41 @@ static bool update(struct M5ClassicBus* bus, uintptr_t address, uint32_t mask,
 uint32_t m5BusInputs(struct M5ClassicBus* bus, unsigned int bank)
 {
     return readReg(bus,bank < 3 ? banks[bank].input : 0xff634488);
+}
+
+bool m5BusAudit(struct M5ClassicBus* bus)
+{
+    if (bus->error) return false;
+    if (!bus->optimized) return true;
+    for (unsigned int i=0;i<3;i++) {
+        uint32_t owned=banks[i].data | (i==0 ? CONTROL : 0);
+        if (!expect(bus,banks[i].direction,owned,bus->gpio_latches[2*i],0x370+2*i) ||
+            !expect(bus,banks[i].output,owned,bus->gpio_latches[2*i+1],0x371+2*i)) return false;
+    }
+    bus->packets_since_audit=0;
+    return true;
+}
+
+bool m5BusSetOptimized(struct M5ClassicBus* bus, bool enabled)
+{
+    if (!m5BusAudit(bus) || !expect(bus,0xff634488,TXN,0,0x376) ||
+        !expect(bus,X_OUT,RD|WR,0,0x377)) return false;
+    bus->optimized=false;
+    if (enabled) {
+        for (unsigned int i=0;i<3;i++) {
+            bus->gpio_latches[2*i]=readReg(bus,banks[i].direction);
+            bus->gpio_latches[2*i+1]=readReg(bus,banks[i].output);
+        }
+        bus->packets_since_audit=0;
+        bus->optimized=true;
+    }
+    return true;
+}
+
+static bool periodicAudit(struct M5ClassicBus* bus)
+{
+    if (!bus->optimized || ++bus->packets_since_audit<256) return !bus->error;
+    return m5BusAudit(bus);
 }
 
 static uint16_t sampleData(struct M5ClassicBus* bus)
@@ -110,8 +166,21 @@ static bool dataInput(struct M5ClassicBus* bus)
 
 static bool selectRegister(struct M5ClassicBus* bus, unsigned int selector)
 {
-    return update(bus,X_OUT,RD|WR,0,0x313) && dataInput(bus) &&
+    // With both strobes low the CPLD does not drive SD. The optimized path
+    // retains the direction across write packets; readers release it before RD.
+    return update(bus,X_OUT,RD|WR,0,0x313) && (bus->optimized || dataInput(bus)) &&
            update(bus,X_OUT,SELECT,selector << 17,0x314);
+}
+
+static bool packetGuard(struct M5ClassicBus* bus)
+{
+    if (!bus->fast_packets) { delay(bus,2); return true; }
+    uint64_t start=bus->io.ticks(bus->io.opaque);
+    uint64_t ticks=(bus->io.frequency+1999999)/2000000; // ceil(500 ns)
+    for (unsigned int poll=0;poll<65536;poll++) {
+        if (bus->io.ticks(bus->io.opaque)-start>=ticks) return true;
+    }
+    return fault(bus,0x345,0,1,0,0xffffffff); // A stopped counter cannot hang a packet.
 }
 
 static bool packet(struct M5ClassicBus* bus, uint16_t value)
@@ -126,26 +195,26 @@ static bool packet(struct M5ClassicBus* bus, uint16_t value)
     for (unsigned int i=0;i<3;i++) {
         if (!update(bus,banks[i].direction,banks[i].data,0,0x323+i)) return false;
     }
-    delay(bus,2);
+    if (!packetGuard(bus)) return false;
     uint16_t actual=sampleData(bus);
     if (value!=actual) return fault(bus,0x326,0,value,actual,0xffff);
     if (!update(bus,X_OUT,WR,WR,0x327)) return false;
-    delay(bus,2);
+    if (!packetGuard(bus)) return false;
     if (!update(bus,X_OUT,WR,0,0x328)) return false;
-    delay(bus,2);
-    return true;
+    return packetGuard(bus);
 }
 
 bool m5BusStatusWrite(struct M5ClassicBus* bus, uint16_t value)
 {
     // Classic INIT/reset bits only. Never program the CPLD or drive JTAG.
     if (value & ~3U) return fault(bus,0x329,0,3,value,0xffff);
-    return selectRegister(bus,3) && packet(bus,value) && dataInput(bus);
+    return periodicAudit(bus) && selectRegister(bus,3) && packet(bus,value) && dataInput(bus);
 }
 
 bool m5BusStatusRead(struct M5ClassicBus* bus, uint16_t* value)
 {
-    if (!selectRegister(bus,3) || !update(bus,X_OUT,RD,RD,0x330)) return false;
+    if (!periodicAudit(bus) || !selectRegister(bus,3) || (bus->optimized && !dataInput(bus)) ||
+        !update(bus,X_OUT,RD,RD,0x330)) return false;
     delay(bus,2);
     uint16_t actual=sampleData(bus);
     if (!update(bus,X_OUT,RD,0,0x331)) return false;
@@ -157,7 +226,7 @@ bool m5BusStatusRead(struct M5ClassicBus* bus, uint16_t* value)
 static bool transaction(struct M5ClassicBus* bus, uint32_t address, bool writing,
                         bool byte, uint16_t* value)
 {
-    if (bus->error) return false;
+    if (!periodicAudit(bus)) return false;
     bus->last_address=address & 0xffffff;
     address &= 0xffffff;
     if (!expect(bus,0xff634488,TXN,0,0x340)) return false;
@@ -166,7 +235,7 @@ static bool transaction(struct M5ClassicBus* bus, uint32_t address, bool writing
     if (!expect(bus,0xff634488,TXN,TXN,0x341)) return false;
     uint16_t high=(address >> 16) | (writing ? 0 : 0x200) | (byte ? 0x100 : 0);
     if (!selectRegister(bus,2) || !packet(bus,high) || !selectRegister(bus,0)) return false;
-    if (!writing && !update(bus,X_OUT,RD,RD,0x342)) return false;
+    if (!writing && ((bus->optimized && !dataInput(bus)) || !update(bus,X_OUT,RD,RD,0x342))) return false;
     uint64_t start=bus->io.ticks(bus->io.opaque);
     uint64_t timeout=bus->io.frequency/10; // 100 ms and an independent poll bound
     unsigned int polls=0;
@@ -288,6 +357,7 @@ bool m5BusSetup(struct M5ClassicBus* bus)
 
 void m5BusQuiesce(struct M5ClassicBus* bus)
 {
+    bus->optimized=false; // Cleanup always uses actual register reads.
     bool clock_active=bus->audio_ready && (readReg(bus,0xff6346cc) & 0xf00000)==(2U<<20) &&
                       (readReg(bus,MCLK_F) & 0xc700ffff)==0x87000001 &&
                       (readReg(bus,MCLK_PAD) & 0xe7ff0000)==0x85000000;

@@ -26,7 +26,7 @@ struct Model {
     uint64_t time;
     uint16_t status,data_latch,address_low,bus_data;
     bool busy,pending,wr_high,rd_high,timeout,no_start,feedback_low,pll_unlocked,frozen_ticks;
-    unsigned int irq,polls,write_count,read_count;
+    unsigned int irq,polls,write_count,read_count,io_writes;
     int data_fault;
     uintptr_t ignored_write;
 };
@@ -103,6 +103,7 @@ static uint32_t readIO(void* opaque, uintptr_t address)
 static void writeIO(void* opaque, uintptr_t address, uint32_t value)
 {
     struct Model* m=opaque;
+    m->io_writes++;
     uint32_t* previous=reg(m,address);
     for (unsigned int i=0;i<m->reg_count;i++) if (m->regs[i].address==address) {
         assert(!((value ^ *previous) & ~m->regs[i].mask));
@@ -224,48 +225,118 @@ int main(void)
 {
     static struct Model model;
     struct M5ClassicBus bus;
+    for (unsigned int profile=0;profile<4;profile++) {
+        init(&model,&bus);
+        assert(m5BusSetup(&bus));
+        bus.fast_packets=profile & 1;
+        assert(m5BusSetOptimized(&bus,!!(profile & 2)));
+        assert(model.status==0 && !model.busy && !model.read_count && !model.write_count);
+        unsigned int before=model.io_writes;
+        assert(m5BusStatusWrite(&bus,0));
+        assert(model.io_writes-before==8); // Same-state updates omit redundant writes.
+        assert(m5BusStatusWrite(&bus,2));
+        for (unsigned int bit=0;bit<16;bit++) {
+            uint16_t actual;
+            assert(m5BusWrite16(&bus,0x40000,1U<<bit));
+            assert(m5BusRead16(&bus,0x40000,&actual) && actual==(1U<<bit));
+        }
+        for (unsigned int offset=0;offset<64;offset++) {
+            uint32_t a=0x40000+offset;
+            uint32_t v32;
+            uint64_t hi,lo;
+            assert(m5BusWrite128(&bus,a,0x0123456789abcdefULL,0xfedcba9876543210ULL));
+            assert(m5BusRead128(&bus,a,&hi,&lo));
+            assert(hi==0x0123456789abcdefULL && lo==0xfedcba9876543210ULL);
+            assert(model.memory[a%MEM_SIZE]==1 && model.memory[(a+15)%MEM_SIZE]==0x10);
+            assert(m5BusWrite32(&bus,a,0x1234fedc));
+            assert(m5BusRead32(&bus,a,&v32) && v32==0x1234fedc);
+            assert(model.memory[a%MEM_SIZE]==0x12 && model.memory[(a+3)%MEM_SIZE]==0xdc);
+        }
+        assert(m5BusWrite16(&bus,0x40000,0x55aa));
+        assert(m5BusWrite8(&bus,0x40000,0xa5) && model.memory[0x40001]==0xaa);
+        assert(m5BusWrite8(&bus,0x40001,0x5a) && model.memory[0x40000]==0xa5);
+        uint32_t wrapped;
+        assert(m5BusWrite32(&bus,0xfffffe,0x24681357));
+        assert(m5BusRead32(&bus,0xfffffe,&wrapped) && wrapped==0x24681357);
+        for (unsigned int level=0;level<8;level++) {
+            model.irq=level;
+            uint16_t status;
+            assert(m5BusStatusRead(&bus,&status) && status==(level<<13));
+        }
+        assert(m5BusStatusWrite(&bus,0));
+        assert(m5BusAudit(&bus));
+        assert(m5BusSetOptimized(&bus,false));
+        m5BusQuiesce(&bus);
+        released(&model);
+        puts("native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS");
+        puts("native M5 model: repeated STATUS0 uses8 MMIO writes PASS");
+    }
+
     init(&model,&bus);
-    assert(m5BusSetup(&bus));
-    assert(model.status==0 && !model.busy && !model.read_count && !model.write_count);
-    assert(m5BusStatusWrite(&bus,2));
-    for (unsigned int bit=0;bit<16;bit++) {
-        uint16_t actual;
-        assert(m5BusWrite16(&bus,0x40000,1U<<bit));
-        assert(m5BusRead16(&bus,0x40000,&actual) && actual==(1U<<bit));
-    }
-    for (unsigned int offset=0;offset<64;offset++) {
-        uint32_t a=0x40000+offset;
-        uint32_t v32;
-        uint64_t hi,lo;
-        assert(m5BusWrite128(&bus,a,0x0123456789abcdefULL,0xfedcba9876543210ULL));
-        assert(m5BusRead128(&bus,a,&hi,&lo));
-        assert(hi==0x0123456789abcdefULL && lo==0xfedcba9876543210ULL);
-        assert(model.memory[a%MEM_SIZE]==1 && model.memory[(a+15)%MEM_SIZE]==0x10);
-        assert(m5BusWrite32(&bus,a,0x1234fedc));
-        assert(m5BusRead32(&bus,a,&v32) && v32==0x1234fedc);
-        assert(model.memory[a%MEM_SIZE]==0x12 && model.memory[(a+3)%MEM_SIZE]==0xdc);
-    }
-    assert(m5BusWrite16(&bus,0x40000,0x55aa));
-    assert(m5BusWrite8(&bus,0x40000,0xa5) && model.memory[0x40001]==0xaa);
-    assert(m5BusWrite8(&bus,0x40001,0x5a) && model.memory[0x40000]==0xa5);
-    uint32_t wrapped;
-    assert(m5BusWrite32(&bus,0xfffffe,0x24681357));
-    assert(m5BusRead32(&bus,0xfffffe,&wrapped) && wrapped==0x24681357);
-    for (unsigned int level=0;level<8;level++) {
-        model.irq=level;
-        uint16_t status;
-        assert(m5BusStatusRead(&bus,&status) && status==(level<<13));
-    }
-    assert(m5BusStatusWrite(&bus,0));
+    assert(m5BusSetup(&bus) && m5BusSetOptimized(&bus,true));
+    *reg(&model,XDIR)^=1;
+    assert(!m5BusAudit(&bus) && bus.error==0x370);
     m5BusQuiesce(&bus);
     released(&model);
-    puts("native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS");
 
-    for (unsigned int frozen=0;frozen<2;frozen++) {
+    init(&model,&bus);
+    assert(m5BusSetup(&bus) && m5BusSetOptimized(&bus,true));
+    *reg(&model,XOUT)^=1;
+    bus.packets_since_audit=255;
+    uint16_t audited;
+    unsigned int previous_reads=model.read_count;
+    assert(!m5BusRead16(&bus,0x40000,&audited) && bus.error==0x371);
+    assert(model.read_count==previous_reads); // Audit failure precedes the Amiga cycle.
+    m5BusQuiesce(&bus);
+    released(&model);
+
+    init(&model,&bus);
+    assert(m5BusSetup(&bus) && m5BusSetOptimized(&bus,true));
+    model.ignored_write=XOUT;
+    assert(!m5BusWrite16(&bus,0x40000,0x1234) && bus.error==0x326);
+    model.ignored_write=0;
+    m5BusQuiesce(&bus);
+    released(&model);
+    puts("native M5 model: four profiles, explicit/periodic latch audit, rejected output write, verified-profile restore PASS");
+
+    uint64_t read_counts[2],write_counts[2];
+    for (unsigned int optimized=0;optimized<2;optimized++) {
         init(&model,&bus);
         assert(m5BusSetup(&bus) && m5BusStatusWrite(&bus,2));
+        assert(m5BusSetOptimized(&bus,optimized));
+        uint64_t read_start=bus.io_reads,write_start=bus.io_writes;
+        for (unsigned int i=0;i<512;i++) {
+            uint16_t word;
+            unsigned int address=0x40000+2*i;
+            assert(m5BusRead16(&bus,address,&word));
+            assert(word==((unsigned int)model.memory[address]<<8 | model.memory[address+1]));
+        }
+        read_counts[optimized]=bus.io_reads-read_start;
+        write_counts[optimized]=bus.io_writes-write_start;
+        assert(m5BusAudit(&bus));
+        m5BusQuiesce(&bus);
+        released(&model);
+    }
+    assert(read_counts[1]<read_counts[0] && write_counts[1]<write_counts[0]);
+    printf("native M5 model:512 reads GPIO read/write counts verified=%llu/%llu optimized=%llu/%llu (operation counts, not hardware timings) PASS\n",
+           (unsigned long long)read_counts[0],(unsigned long long)write_counts[0],
+           (unsigned long long)read_counts[1],(unsigned long long)write_counts[1]);
+
+    init(&model,&bus);
+    assert(m5BusSetup(&bus));
+    bus.fast_packets=true;
+    model.frozen_ticks=true;
+    assert(!m5BusStatusWrite(&bus,2) && bus.error==0x345);
+    m5BusQuiesce(&bus);
+    released(&model);
+    puts("native M5 model: both packet profiles and frozen fast-guard counter cleanup PASS");
+
+    for (unsigned int mode=0;mode<4;mode++) {
+        init(&model,&bus);
+        assert(m5BusSetup(&bus) && m5BusStatusWrite(&bus,2));
+        assert(m5BusSetOptimized(&bus,!!(mode & 2)));
         model.timeout=true;
-        model.frozen_ticks=frozen;
+        model.frozen_ticks=mode & 1;
         uint16_t value;
         assert(!m5BusRead16(&bus,0xf80000,&value) && bus.error==0x343);
         assert(model.polls<=65536);
@@ -277,6 +348,7 @@ int main(void)
     }
     init(&model,&bus);
     assert(m5BusSetup(&bus) && m5BusStatusWrite(&bus,2));
+    assert(m5BusSetOptimized(&bus,true));
     model.no_start=true;
     uint16_t value;
     assert(!m5BusRead16(&bus,0xf80000,&value) && bus.error==0x341);
@@ -285,6 +357,7 @@ int main(void)
     for (unsigned int bit=0;bit<16;bit++) {
         init(&model,&bus);
         assert(m5BusSetup(&bus));
+        assert(m5BusSetOptimized(&bus,true));
         model.data_fault=bit;
         assert(!m5BusStatusWrite(&bus,2) && bus.error==0x326);
         m5BusQuiesce(&bus);

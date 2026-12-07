@@ -22,9 +22,16 @@ struct M5ClassicBus {
     uint32_t expected, observed, mask, last_address;
     uint64_t cycles;
     bool audio_ready;
+    bool fast_packets; // Pre-boot 500 ns candidate; default retains 2 us.
+    bool optimized;
+    uint32_t gpio_latches[6]; // Three direction/output pairs; sole writer is CPU0.
+    unsigned int packets_since_audit;
+    uint64_t io_reads, io_writes;
 };
 
 bool m5BusSetup(struct M5ClassicBus* bus);
+bool m5BusSetOptimized(struct M5ClassicBus* bus, bool enabled);
+bool m5BusAudit(struct M5ClassicBus* bus);
 bool m5BusStatusWrite(struct M5ClassicBus* bus, uint16_t value);
 bool m5BusStatusRead(struct M5ClassicBus* bus, uint16_t* value);
 bool m5BusRead8(struct M5ClassicBus* bus, uint32_t address, uint8_t* value);

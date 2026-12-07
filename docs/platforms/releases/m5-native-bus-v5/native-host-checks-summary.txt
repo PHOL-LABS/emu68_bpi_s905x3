@@ -1,0 +1,36 @@
+native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS
+native M5 model: repeated STATUS0 uses8 MMIO writes PASS
+native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS
+native M5 model: repeated STATUS0 uses8 MMIO writes PASS
+native M5 model: both packet profiles and frozen fast-guard counter cleanup PASS
+native M5 model: missing TXN start, bounded timeout/frozen timer, latched fault/no retry,16 stuck data bits, PLL/clock/reset faults, cleanup PASS
+Sanitizers enabled: False
+Blitter guard: stale IRQ blocks launch, fast completion, timeout, lost DMA, false-idle confirmation, busy-to-idle PASS
+Cold blitter: already idle, inherited busy drain, timeout, first-read false idle, idle recheck; no blitter programming PASS
+Cold A-only init: DMA-off programming, D disabled, bounded pointers/one start, fresh completion, timeout/lost DMA/stale IRQ/clear failure/invalid source PASS
+native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS
+native M5 model: repeated STATUS0 uses8 MMIO writes PASS
+native M5 model: setup/no automatic Amiga cycles, all data bits, wide/odd/boundary byte ordering, lanes,24bit wrap, IPL0-7 PASS
+native M5 model: repeated STATUS0 uses8 MMIO writes PASS
+native M5 model: both packet profiles and frozen fast-guard counter cleanup PASS
+native M5 model: missing TXN start, bounded timeout/frozen timer, latched fault/no retry,16 stuck data bits, PLL/clock/reset faults, cleanup PASS
+Sanitizers enabled: True
+Blitter guard: stale IRQ blocks launch, fast completion, timeout, lost DMA, false-idle confirmation, busy-to-idle PASS
+Cold blitter: already idle, inherited busy drain, timeout, first-read false idle, idle recheck; no blitter programming PASS
+Cold A-only init: DMA-off programming, D disabled, bounded pointers/one start, fresh completion, timeout/lost DMA/stale IRQ/clear failure/invalid source PASS
+M5 CPU identity regression: PASS (host inputs; hardware retest required)
+/mnt/c/Projects/Freelance/Prod/Amiga/Accel/Emu68/build-m5/native-bus-v5/Emu68.elf:     file format elf64-bigaarch64
+New transport/callbacks preserve all existing fixed GPRs; ProcessIRQ calls native STATUS reader.
+ffffff800051f001 b tests_passed
+All16 vector entry offsets preserved; no CPLD/FPGA firmware programming symbols linked.
+/mnt/c/Projects/Freelance/Prod/Amiga/Accel/Emu68/build-m5/native-bus-v5/Emu68.elf:     file format elf64-bigaarch64
+/mnt/c/Projects/Freelance/Prod/Amiga/Accel/Emu68/build-m5/native-bus-v5/Emu68.elf:     file format elf64-bigaarch64
+Regression: probePairStore/Load emit handler-supported 64-bit STP/LDP, no Q memory access; vectors source unchanged from v1.
+ffffff800051f001 0000000000000001 b tests_passed
+V4: aligned512KiB BSS ROM backing; same-state GPIO writes omitted; default2000ns/optional500ns packet guards tested; read/release guards, clock and CPU/exception/MMU implementations retained.
+V5 retains all v4 compiled sources except pre-boot validation and its blitter helper; no CPU, bus timing, MMU or CPLD change.
+Native DT: MMIO translated toF2, no low VC4 map, no fast-page-zero, no injected boards, default JIT.
+Raspberry Pi classic .text byte-identical: src/ExecutionLoop.c
+Raspberry Pi classic .text byte-identical: src/M68k_LINE4.c
+Raspberry Pi classic .text byte-identical: src/aarch64/start.c
+All native host checks passed; no new-profile hardware pass claimed.

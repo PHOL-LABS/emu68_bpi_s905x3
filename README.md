@@ -3,6 +3,7 @@ M68K emulation for ARM
 
 Experimental Banana Pi M5 first-boot target: [build, SD image, UART and PiStorm2K adapter plan](docs/platforms/bananapi_m5.md).
 Installed M5/classic PiStorm target: [native bus validation and fitted-ROM boot](docs/platforms/bananapi_m5_native_bus.md). [Current hardware results](docs/platforms/bananapi_m5_hardware_results.md): DiagROM menu reported on A2000; cold-start blitter failure and very slow execution remain unresolved.
+[Next M5 build: v6 GPIO performance profile](docs/platforms/bananapi_m5_v6.md). V5 cold initialization, full tests and cached-ROM activation passed in the supplied run; execution remains slow.
 
 
 

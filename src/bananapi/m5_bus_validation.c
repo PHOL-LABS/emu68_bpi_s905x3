@@ -8,6 +8,8 @@
 #include "platform/bananapi_m5.h"
 #include "platform/m5_pistorm.h"
 #include "platform/m5_blitter_wait.h"
+#include "A64.h"
+#include "mmu.h"
 
 #define SCRATCH 0x40000U
 #define SCRATCH_SIZE 0x10000U
@@ -16,6 +18,20 @@
 
 static uint16_t saved_ram[SCRATCH_SIZE/2];
 static bool tests_passed;
+static bool shadow_requested;
+static bool blitter_initialized;
+static uint32_t verified_rom_crc;
+static uint16_t rom_shadow[0x80000/2] __attribute__((aligned(4096)));
+
+static uint64_t counter(void)
+{
+    return m5_classic_bus.io.ticks(m5_classic_bus.io.opaque);
+}
+
+static uint64_t microseconds(uint64_t ticks)
+{
+    return ticks*1000000/m5_classic_bus.io.frequency;
+}
 
 static void check(const char* stage, uint32_t address, uint64_t expected, uint64_t actual)
 {
@@ -69,6 +85,7 @@ static void romTest(void)
     }
     uint32_t expected=dt_get_property_value_u32(dt_find_node("/emu68/m5"),"rom-crc32",0,0);
     if (expected) check("full ROM reference",0xf80000,expected,first_crc);
+    verified_rom_crc=first_crc;
     kprintf("[NB] ROM512K PASS; two full reads, byte lanes and low reset vectors\n");
 }
 
@@ -221,6 +238,30 @@ static void blitterDelay(void* opaque, unsigned int us)
     m5BusDelayUs(us);
 }
 
+static void ensureBlitterIdle(void)
+{
+    const struct M5BlitterIO io={NULL,blitterRead,blitterWrite,blitterDelay};
+    if (!blitter_initialized) {
+        kprintf("[BI] COLD INIT BEGIN; DMA off, A-only one word; destination DMA disabled\n");
+        struct M5BlitterInit init=m5BlitterInitialize(&io,SCRATCH+0xf000,10000);
+        struct M5BlitterResult done=init.completion;
+        kprintf("[BI] initial=%04x disabled=%04x error=%u polls=%u busy_seen=%u IRQbefore=%04x IRQclear=%04x DMA=%04x IRQ=%04x\n",
+                init.initial,init.disabled,done.error,done.polls,done.busy_seen,
+                done.irq_before,done.irq_cleared,done.dma,done.irq);
+        kprintf("[BI] DMACONR=%04x INTREQR=%04x VPOSR=%04x VHPOSR=%04x\n",
+                ps_read_16_int(0xdff002),ps_read_16_int(0xdff01e),
+                ps_read_16_int(0xdff004),ps_read_16_int(0xdff006));
+        if (done.error) m5BusStop("cold A-only blitter initialization failed; no retry");
+        check("cold initialization DMA disabled",0xdff002,0,ps_read_16_int(0xdff002) & 0x07ff);
+        blitter_initialized=true;
+        kprintf("[BI] COLD INIT COMPLETE; actual fill/copy results still required\n");
+    }
+    struct M5BlitterIdle idle=m5BlitterEnsureIdle(&io,10000);
+    kprintf("[BD] INITIAL IDLE initial=%04x final=%04x drained=%u polls=%u timeout=%u\n",
+            idle.initial,idle.final,idle.drained,idle.polls,idle.timeout);
+    if (idle.timeout) m5BusStop("inherited blitter did not become idle; no blitter register programming attempted");
+}
+
 static void blitterDump(uint32_t source, uint32_t destination)
 {
     kprintf("[BD] DMACONR=%04x INTREQR=%04x INTENAR=%04x\n",
@@ -236,6 +277,7 @@ static void blitterTest(void)
 {
     const uint32_t source=SCRATCH+0x2000,destination=SCRATCH+0x4000;
     const struct M5BlitterIO io={NULL,blitterRead,blitterWrite,blitterDelay};
+    ensureBlitterIdle();
     for (unsigned int i=0;i<2048;i++) ps_write_16_int(source+2*i,pattern(4,i));
     for (unsigned int operation=0;operation<2;operation++) {
         // D-only constant fill, then A->D copy; real Agnus DMA, not CPU copies.
@@ -294,6 +336,7 @@ static void blitterRepeatProbe(void)
     tests_passed=false;
     kprintf("[BD] REPEAT BEGIN; 8 rounds/16 blits; no ROM execution; does not unlock g\n");
     ps_pulse_reset();
+    ensureBlitterIdle();
     exposeRam();
     for (unsigned int i=0;i<SCRATCH_SIZE/2;i++) saved_ram[i]=ps_read_16_int(SCRATCH+2*i);
     for (unsigned int round=0;round<8;round++) {
@@ -414,29 +457,131 @@ static void runTests(void)
     tests_passed=false;
     kprintf("[NB] NATIVE TESTS BEGIN; no guest ROM execution\n");
     ps_pulse_reset();
+    ensureBlitterIdle();
     romTest();
     ramTest();
     interruptTest();
     videoTest();
     assertReset();
+    m5BusRequire(m5BusAudit(&m5_classic_bus));
     tests_passed=true;
     kprintf("[NB] NATIVE TESTS PASS; RESET/HALT asserted; g=boot fitted ROM\n");
 }
 
+static void benchmarkReads(const char* name, uint32_t address, unsigned int words)
+{
+    uint32_t checksum=0;
+    uint64_t cycles=m5_classic_bus.cycles,reads=m5_classic_bus.io_reads;
+    uint64_t writes=m5_classic_bus.io_writes,start=counter();
+    for (unsigned int i=0;i<words;i++) checksum+=ps_read_16_int(address+2*i);
+    uint64_t elapsed=counter()-start;
+    kprintf("[BM] %s words=%u elapsed_us=%llu ticks_per_word=%llu bus_cycles=%llu checksum=%08x\n",
+            name,words,microseconds(elapsed),elapsed/words,m5_classic_bus.cycles-cycles,checksum);
+    kprintf("[BM] %s GPIO reads=%llu writes=%llu optimized=%u\n",name,
+            m5_classic_bus.io_reads-reads,m5_classic_bus.io_writes-writes,m5_classic_bus.optimized);
+}
+
+static void benchmark(void)
+{
+    tests_passed=false;
+    ps_pulse_reset();
+    // CPU reads need no blit. Keep this independent of cold blitter init
+    // so bus timing can be measured even when that investigation stops t/b.
+    ps_write_16_int(INTENA,0x7fff);
+    ps_write_16_int(0xdff096,0x7fff);
+    uint16_t dma=ps_read_16_int(0xdff002);
+    check("benchmark DMA disabled",0xdff002,0,dma & 0x07ff);
+    exposeRam();
+    kprintf("[BM] Read-only probe; DMACONR=%04x; no blitter init/start or BUSY wait\n",dma);
+    kprintf("[BM] Physical reads; timer=%lluHz; packet_guard_ns=%u; RD/bus-release=2000ns; rerun t before boot\n",
+            m5_classic_bus.io.frequency,m5_classic_bus.fast_packets ? 500 : 2000);
+    benchmarkReads("ROM",0xf80000,4096);
+    benchmarkReads("ChipRAM",SCRATCH,4096);
+    uint64_t start=counter();
+    uint32_t checksum=0;
+    for (unsigned int i=0;i<1024;i++) checksum+=ps_read_16_int(0xdff002);
+    kprintf("[BM] DMACONR reads=1024 elapsed_us=%llu checksum=%08x\n",microseconds(counter()-start),checksum);
+    assertReset();
+}
+
+void m5BusPrepareRuntime(void)
+{
+    // Called at EL1 after the existing reset pulse, before either CPU engine.
+    ensureBlitterIdle();
+    m5BusRequire(m5BusAudit(&m5_classic_bus));
+    if (!shadow_requested) {
+        kprintf("[RS] Physical-ROM baseline; all ROM accesses remain on the bus\n");
+        return;
+    }
+    if (!tests_passed) m5BusStop("ROM shadow requires full hardware test PASS");
+    uintptr_t physical=mmu_virt2phys((uintptr_t)rom_shadow);
+    if ((physical & 4095) || physical<BPI_M5_RAM_START ||
+        physical>BPI_M5_RAM_END-sizeof(rom_shadow)) m5BusStop("ROM shadow backing outside reserved M5 RAM");
+    for (unsigned int offset=0;offset<sizeof(rom_shadow);offset+=4096) {
+        if (mmu_virt2phys((uintptr_t)rom_shadow+offset)!=physical+offset)
+            m5BusStop("ROM shadow backing is not physically contiguous");
+    }
+    kprintf("[RS] Copy fitted512K ROM to reserved RAM at %p; physical bus timings unchanged\n",physical);
+    uint64_t start=counter();
+    uint32_t crc=0xffffffff;
+    for (unsigned int i=0;i<sizeof(rom_shadow)/2;i++) {
+        uint16_t word=ps_read_16_int(0xf80000+2*i);
+        rom_shadow[i]=word;
+        crc=crcByte(crc,word >> 8);
+        crc=crcByte(crc,word & 255);
+    }
+    uint64_t copied=counter()-start;
+    check("ROM shadow physical copy CRC",0xf80000,verified_rom_crc,crc ^ 0xffffffff);
+    clear_entire_dcache();
+    mmu_map(physical,0xf80000,sizeof(rom_shadow),
+            MMU_ACCESS | MMU_ISHARE | MMU_ALLOW_EL0 | MMU_READ_ONLY | MMU_ATTR_CACHED,0);
+    // Only the high fitted-ROM window is cached. Low overlay, Chip RAM and
+    // custom registers continue to use the unchanged physical bus handlers.
+    start=counter();
+    crc=0xffffffff;
+    volatile const uint16_t* view=(volatile const uint16_t*)0xf80000;
+    for (unsigned int i=0;i<sizeof(rom_shadow)/2;i++) {
+        uint16_t word=view[i];
+        crc=crcByte(crc,word >> 8);
+        crc=crcByte(crc,word & 255);
+    }
+    check("ROM shadow mapped CRC",0xf80000,verified_rom_crc,crc ^ 0xffffffff);
+    check("ROM shadow first mapping",0xf80000,physical,mmu_virt2phys(0xf80000));
+    check("ROM shadow last mapping",0xffffff,physical+sizeof(rom_shadow)-1,mmu_virt2phys(0xffffff));
+    kprintf("[RS] Read-only ROM512K mapped PASS CRC=%08x; copy_us=%llu mapped_crc_us=%llu\n",
+            verified_rom_crc,microseconds(copied),microseconds(counter()-start));
+}
+
 void m5BusValidationConsole(void)
 {
-    kprintf("[NB] Console v3; blitter completion audit; original68000 removed; no reset jumper; JTAG INPUT\n");
-    kprintf("[NB] t=full tests b=repeat blitter g=boot fitted ROM after PASS a=assert r=status h=help\n");
+    kprintf("[NB] Console v6; GPIO latch profile; A-only cold-init/ROM-shadow; JTAG INPUT\n");
+    kprintf("[NB] t=full tests b=repeat blitter p=benchmark f=500ns candidate c=2000ns g=physical ROM G=cached ROM\n");
     kprintf("[NB] g uses real Amiga video; M5 HDMI/RTG driver not implemented\n");
     for (;;) {
-        kprintf("[NB] READY (t/b/g/a/r/h)\n");
+        kprintf("[NB] READY (t/b/p/f/c/o/v/g/G/a/r/h)\n");
         while (rd32le(bpiM5UartAddress()+0xc) & (1U << 20)) __asm__ volatile("yield");
         char command=rd32le(bpiM5UartAddress()+4) & 255;
         if (command=='t') runTests();
         else if (command=='b') blitterRepeatProbe();
-        else if (command=='g') {
+        else if (command=='p') benchmark();
+        else if (command=='o' || command=='v') {
+            assertReset();
+            tests_passed=false;
+            m5BusRequire(m5BusSetOptimized(&m5_classic_bus,command=='o'));
+            kprintf("[BM] GPIO optimized=%u; timings unchanged; o=cached latches v=verified writes; run p then full t\n",
+                    m5_classic_bus.optimized);
+        }
+        else if (command=='f' || command=='c') {
+            assertReset();
+            tests_passed=false;
+            m5_classic_bus.fast_packets=command=='f';
+            kprintf("[BM] Packet guard=%uns; RD/bus-release remain2000ns; run p then full t; no hardware timing claim\n",
+                    m5_classic_bus.fast_packets ? 500 : 2000);
+        }
+        else if (command=='g' || command=='G') {
             if (!tests_passed) kprintf("[NB] BOOT REFUSED; run t and require complete PASS\n");
             else {
+                shadow_requested=command=='G';
                 kprintf("[NB] BOOT fitted ROM requested; reset pulse then existing68k runtime\n");
                 return;
             }
@@ -445,7 +590,7 @@ void m5BusValidationConsole(void)
         else if (command=='r') kprintf("[NB] STATUS=%04x X=%08x A=%08x cycles=%llu\n",
                                       ps_read_status_reg(),m5BusInputs(&m5_classic_bus,0),
                                       m5BusInputs(&m5_classic_bus,3),m5_classic_bus.cycles);
-        else if (command=='h') kprintf("[NB] t=full suite b=8 rounds/16 blits+RAM restore (does not unlock g); g=ROM boot after full PASS\n");
+        else if (command=='h') kprintf("[NB] t=full suite b=16 blits p=benchmark f/c=500/2000ns o/v=cached/verified GPIO; b/p/f/c/o/v invalidate PASS; g/G boot after full PASS\n");
     }
 }
 

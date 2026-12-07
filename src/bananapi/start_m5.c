@@ -11,7 +11,7 @@
 #ifdef PISTORM_CLASSIC
 #include "globals.h"
 #include "ps_protocol.h"
-#include "platform/m5_classic_bus.h"
+#include "platform/m5_pistorm.h"
 #endif
 
 extern volatile uint8_t boot_lock;
@@ -127,6 +127,7 @@ void platform_post_init(void)
     globals.block_c0=false;
     m5BusValidationConsole();
     ps_pulse_reset();
+    m5BusPrepareRuntime();
 #else
     kprintf("[M5] First-boot target: real AO UART, existing 68k engine; PiStorm bus not enabled\n");
 #endif

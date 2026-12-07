@@ -1,0 +1,43 @@
+{
+    "source":  "User UART attachment; includes older v4 failures followed by one v5 run",
+    "build_id":  "cf26b27b7f9a3c9052a1546350c1b688e3d6340d",
+    "cold_init":  {
+                      "irq":  "0060",
+                      "dma":  "2240",
+                      "polls":  1,
+                      "error":  0,
+                      "disabled":  "4000",
+                      "initial":  "4000"
+                  },
+    "repeated_blits":  16,
+    "native_suite":  "PASS",
+    "rom_crc32":  "850209cd",
+    "default_ROM":  {
+                        "words":  4096,
+                        "elapsed_us":  120097
+                    },
+    "fast_ROM":  {
+                     "words":  4096,
+                     "elapsed_us":  83061
+                 },
+    "default_RAM":  {
+                        "words":  4096,
+                        "elapsed_us":  120094
+                    },
+    "fast_RAM":  {
+                     "words":  4096,
+                     "elapsed_us":  83079
+                 },
+    "rom_shadow":  {
+                       "mapped_crc_us":  9400,
+                       "copy_us":  5335658,
+                       "crc32":  "850209cd"
+                   },
+    "guest":  {
+                  "jit_control":  "00000080",
+                  "user_report":  "All works but still very very slow, a bit faster maybe",
+                  "interpreter_bit_clear":  true,
+                  "menu_time_measured":  false
+              },
+    "limits":  "One recorded successful initialization; repeated genuine cold power-ons and maximum speed not established"
+}

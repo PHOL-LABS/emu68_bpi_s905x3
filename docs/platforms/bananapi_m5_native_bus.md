@@ -1,5 +1,9 @@
 # M5 native classic PiStorm: installed-machine validation and first ROM boot
 
+Next build: [v6 GPIO performance profile](bananapi_m5_v6.md), retaining v5 cold initialization and cached-ROM options.
+The supplied v5 run passed initialization, full tests and ROM mapping; execution is still slow.
+The v2/v3 records below remain the successful baseline.
+
 This experimental target adds an M5 implementation of the existing classic
 PiStorm bus interface. It uses the fitted Amiga ROM, real chip RAM, CIAs,
 Paula and Agnus. The EPM240 firmware and its protocol remain unchanged.

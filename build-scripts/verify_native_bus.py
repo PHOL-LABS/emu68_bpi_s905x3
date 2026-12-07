@@ -10,7 +10,7 @@ import tarfile
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3'),default='native-bus')
+parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'),default='native-bus')
 args=parser.parse_args()
 release=args.release
 out=root/'build-m5'/release
@@ -75,7 +75,7 @@ with (out/'native-host-checks.txt').open('w') as log:
     (out/'build-id.txt').write_text(notes)
     header=run(['aarch64-linux-gnu-readelf','-h',str(out/'Emu68.elf')])
     assert 'big endian' in header and 'AArch64' in header
-    if release in ('native-bus-v2','native-bus-v3'):
+    if release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
         # Regression for the reported STR Q0,[X22] fault. Exercise only the
         # already-supported 64-bit integer-pair forms, not arbitrary Q loads.
         for symbol,mnemonic,encoding in (('probePairStore','stp',0x29000000),
@@ -96,6 +96,32 @@ with (out/'native-host-checks.txt').open('w') as log:
                 if name!='src/bananapi/m5_bus_validation.c':
                     assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
         log.write('V3 retains all v2 kernel sources except the pre-boot validation suite; new completion guard is test-only.\n')
+    if release in ('native-bus-v4','native-bus-v5','native-bus-v6'):
+        size_symbols=run(['aarch64-linux-gnu-nm','-S','--defined-only',str(out/'Emu68.elf')])
+        match=re.search(r'^([0-9a-f]+)\s+([0-9a-f]+)\s+[bB]\s+rom_shadow$',size_symbols,re.M)
+        assert match and int(match[1],16)%4096==0 and int(match[2],16)==0x80000
+        permitted={'src/bananapi/m5_bus_validation.c','src/bananapi/start_m5.c',
+                   'src/bananapi/m5_classic_bus.c','include/platform/m5_classic_bus.h',
+                   'include/platform/m5_pistorm.h','include/platform/m5_blitter_wait.h'}
+        with tarfile.open(root/'build-m5/native-bus-v3/emu68-m5-native-bus-v3-source.tar.gz') as archive:
+            for name in json.loads((root/'build-m5/native-bus-v3/build-source-files.json').read_text()):
+                if name not in permitted:
+                    assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
+        log.write('V4: aligned512KiB BSS ROM backing; same-state GPIO writes omitted; default2000ns/optional500ns packet guards tested; read/release guards, clock and CPU/exception/MMU implementations retained.\n')
+    if release in ('native-bus-v5','native-bus-v6'):
+        with tarfile.open(root/'build-m5/native-bus-v4/emu68-m5-native-bus-v4-source.tar.gz') as archive:
+            for name in json.loads((root/'build-m5/native-bus-v4/build-source-files.json').read_text()):
+                allowed={'src/bananapi/m5_bus_validation.c','include/platform/m5_blitter_wait.h'}
+                if release=='native-bus-v6': allowed.update({'src/bananapi/m5_classic_bus.c','include/platform/m5_classic_bus.h'})
+                if name not in allowed:
+                    assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
+        log.write('V5/V6 retain v4 CPU, MMU and CPLD code; changes limited to pre-boot validation, cold blitter helper and v6 GPIO transport.\n')
+    if release=='native-bus-v6':
+        with tarfile.open(root/'build-m5/native-bus-v5/emu68-m5-native-bus-v5-source.tar.gz') as archive:
+            for name in json.loads((root/'build-m5/native-bus-v5/build-source-files.json').read_text()):
+                if name not in {'src/bananapi/m5_bus_validation.c','src/bananapi/m5_classic_bus.c','include/platform/m5_classic_bus.h'}:
+                    assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
+        log.write('V6 preserves v5 cold initialization/CPU/MMU/CPLD sources; GPIO optimization is opt-in.\n')
     assert run(['fdtget','-tx',str(out/'emu68-bananapi-m5.dtb'),'/soc@0','ranges']).strip()=='ff000000 f2000000 1000000'
     props=run(['fdtget','-p',str(out/'emu68-bananapi-m5.dtb'),'/emu68'])
     assert 'vc4-mem' not in props and 'disable-zorro' in props
