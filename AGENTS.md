@@ -121,6 +121,39 @@ People who want emulated Amiga hardware can use a full Amiga emulator.
 - New build dependencies, toolchain changes, CI changes
 - Large refactors, reformatting, mass renames
 
+### Scoped authorization: Banana Pi M5 first boot
+
+The maintainer authorizes the following work for an initial, headless,
+bare-metal Banana Pi M5 port. For this scope only, the "Ask first"
+requirement and the agent stop instruction above are satisfied:
+
+- Add a board-specific build target using the existing toolchain, and
+  board-specific UART support.
+- Implement the bootloader handoff, boot path, RAM/peripheral memory
+  map, and necessary EL1 MMU/cache setup.
+- Adapt board-specific CPU startup for Emu68's existing core roles.
+  This permits starting cores for those roles only; it does not permit
+  assigning new work to cores or changing their assignments under rule 7.
+- Correct M5-specific MPIDR CPU identity decoding in startup and the
+  existing exception-entry/vector CPU checks. This authorization is
+  limited to selecting the correct existing core role; preserve vector
+  layout and handler behavior, and do not add EL2 register setup.
+- Reuse the existing 68k implementation and exercise it with a small
+  68k test payload, without changing the JIT core or instruction set.
+- Prepare an SD-card boot image and document its construction, boot
+  procedure, and actual validation results.
+
+This authorization does not relax principles 1-3, the prohibition on
+ARM-side virtual devices, the EL2 restrictions, or the restriction on
+68040 MMU emulation. No new build dependencies, toolchain changes, or
+CI changes are authorized. The maintainer also authorizes prioritizing
+PiStorm2K as a classic PiStorm with an EPM240 CPLD: board-specific GPIO
+mapping, clock generation, and adaptation of the existing classic bus
+protocol are in scope. Preserve the existing CPLD protocol and firmware;
+firmware changes require separate approval. Electrical compatibility and
+bus timing must be measured on hardware before claiming Amiga support.
+All other rules still apply.
+
 ## Welcome without asking
 
 - Bug fixes with a clear description and reproduction

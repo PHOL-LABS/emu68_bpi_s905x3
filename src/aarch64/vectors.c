@@ -18,6 +18,9 @@
 #include "cache.h"
 #include "intc.h"
 #include "globals.h"
+#ifdef BANANAPI_M5
+#include "platform/bananapi_m5.h"
+#endif
 
 #define FULL_CONTEXT 0
 
@@ -150,7 +153,11 @@ void  __attribute__((used)) __stub_vectors()
 "curr_el_spx_irq:                       \n" // The exception handler for an IRQ exception from 
 "       stp x0, x1, [sp, -16]!          \n" // the current EL using the current SP.
 "       mrs x0, MPIDR_EL1               \n" // Check CPU core id
+#ifdef BANANAPI_M5
+"       tst x0, #" xstr(BPI_M5_CPU_AFFINITY_MASK) "\n"
+#else
 "       tst x0, #3                      \n" // if Core ID != 0
+#endif
 "       b.ne 2f                         \n" // Go to SysHandler
 "       mrs x0, SPSR_EL1                \n" // Get SPSR
 "       orr x0, x0, #0x080              \n" // Disable IRQ interrupt so that we are not disturbed on return
@@ -175,7 +182,11 @@ void  __attribute__((used)) __stub_vectors()
 "curr_el_spx_fiq:                       \n" // The exception handler for an FIQ from 
 "       stp x0, x1, [sp, -16]!          \n" // the current EL using the current SP.
 "       mrs x0, MPIDR_EL1               \n" // Check CPU core id
+#ifdef BANANAPI_M5
+"       tst x0, #" xstr(BPI_M5_CPU_AFFINITY_MASK) "\n"
+#else
 "       tst x0, #3                      \n" // if Core ID != 0
+#endif
 "       b.ne 2b                         \n" // Go to SysHandler
 "       mrs x0, SPSR_EL1                \n" // Get SPSR
 "       orr x0, x0, #0x0c0              \n" // Disable IRQ and FIQ interrupts so that we are not disturbed on return
@@ -2234,7 +2245,11 @@ void SYSHandler(uint32_t vector, uint64_t *ctx)
     __asm__ volatile("mrs %0, FAR_EL1":"=r"(far));
     __asm__ volatile("mrs %0, MPIDR_EL1":"=r"(cpu_id));
    
+#ifdef BANANAPI_M5
+    cpu_id = bpiM5CpuId(cpu_id);
+#else
     cpu_id &= 3;
+#endif
 
     if ((vector & 0x1ff) == 0x00 && (esr & 0xf8000000) == 0x90000000)
     {
@@ -2419,7 +2434,11 @@ void IRQHandler(uint32_t , uint64_t *)
     __asm__ volatile("mrs %0, FAR_EL1":"=r"(far));
     __asm__ volatile("mrs %0, MPIDR_EL1":"=r"(cpu_id));
    
+#ifdef BANANAPI_M5
+    cpu_id = bpiM5CpuId(cpu_id);
+#else
     cpu_id &= 3;
+#endif
 
     /* Core 3 received IRQ */
     if (cpu_id == 3) {

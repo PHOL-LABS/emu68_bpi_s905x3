@@ -1,5 +1,13 @@
 # Building with docker made easy
 
+For Banana Pi M5 bare-metal build, SD packaging and hardware-test details,
+see [the platform guide](../docs/platforms/bananapi_m5.md) and
+[native classic PiStorm guide](../docs/platforms/bananapi_m5_native_bus.md).
+`build_native_bus.py`, `verify_native_bus.py` and `package_native_bus.py`
+preserve the existing workspace release recipes. They use the provisioned
+WSL tools and source archives under `build-m5/`; use the guides' standalone
+CMake/image commands when building without that local cache.
+
 ## Parameters
 ```bash
 $ ./build-with-docker -h

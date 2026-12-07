@@ -1,0 +1,192 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1350" width="1100" height="1350" role="img" aria-labelledby="title description">
+  <title id="title">Banana Pi M5 to PiStorm: straight-through bridge, contacts to leave open</title>
+  <desc id="description">Physical contacts 1, 7, 13, 17, 18, 22, 26, 29, 31 and 37 are disconnected. Pins 2 and 4 are the user-selected 5V power path. Grounds and other signals are prepared as same-number connections for a future straight-header firmware profile. Existing firmware is not compatible with this layout.</desc>
+  <rect x="0" y="0" width="1100" height="1350" fill="white" />
+  <text x="550" y="44" fill="#17212b" font-size="28" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">M5 → 2×20 BRIDGE → PiStorm RPi CONNECTOR</text>
+  <text x="550" y="76" fill="#17212b" font-size="18" text-anchor="middle" font-family="Arial, sans-serif" font-weight="normal">Straight-through proposal: each connected physical pin N goes to physical pin N.</text>
+  <rect x="70" y="103" width="270" height="62" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+  <text x="205" y="140" fill="#17212b" font-size="19" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">BANANA PI M5</text>
+  <rect x="415" y="103" width="270" height="62" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+  <text x="550" y="140" fill="#17212b" font-size="19" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">2×20 BRIDGE</text>
+  <rect x="760" y="103" width="270" height="62" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+  <text x="895" y="140" fill="#17212b" font-size="19" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">PiStorm RPi HEADER</text>
+  <line x1="348" y1="134" x2="405" y2="134" stroke="#475569" stroke-width="3" />
+  <path d="M 395 126 L 405 134 L 395 142" fill="none" stroke="#475569" stroke-width="3" />
+  <line x1="693" y1="134" x2="750" y2="134" stroke="#475569" stroke-width="3" />
+  <path d="M 740 126 L 750 134 L 740 142" fill="none" stroke="#475569" stroke-width="3" />
+  <text x="550" y="199" fill="#17212b" font-size="20" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">TOP VIEW — locate the pin-1 marking on BOTH boards</text>
+  <text x="550" y="226" fill="#17212b" font-size="17" text-anchor="middle" font-family="Arial, sans-serif" font-weight="normal">Do not mirror this drawing when viewing a connector from underneath.</text>
+  <text x="510" y="254" fill="#17212b" font-size="15" text-anchor="middle" font-family="Arial, sans-serif" font-weight="normal">ODD</text>
+  <text x="590" y="254" fill="#17212b" font-size="15" text-anchor="middle" font-family="Arial, sans-serif" font-weight="normal">EVEN</text>
+  <rect x="470" y="270" width="160" height="805" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="3" />
+  <path d="M 454 279 L 439 270 L 439 288 Z" fill="#17212b" />
+  <text x="422" y="286" fill="#17212b" font-size="17" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">PIN 1</text>
+  <circle cx="510" cy="298" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="1" data-state="open" />
+  <path d="M 502 290 L 518 306 M 518 290 L 502 306" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="305" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">1</text>
+  <text x="448" y="305" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">3.3 V</text>
+  <circle cx="590" cy="298" r="13" stroke="#a16207" stroke-width="2" fill="#fff8dc" data-pin="2" data-state="power-choice" />
+  <text x="590" y="304" fill="#a16207" font-size="16" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">P</text>
+  <text x="615" y="305" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">2</text>
+  <text x="652" y="305" fill="#a16207" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">5 V — power choice</text>
+  <circle cx="510" cy="337" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="3" data-state="through" />
+  <circle cx="510" cy="337" r="4" fill="#166534" />
+  <text x="485" y="344" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">3</text>
+  <text x="448" y="344" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SELECT0 / SA2</text>
+  <circle cx="590" cy="337" r="13" stroke="#a16207" stroke-width="2" fill="#fff8dc" data-pin="4" data-state="power-choice" />
+  <text x="590" y="343" fill="#a16207" font-size="16" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">P</text>
+  <text x="615" y="344" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">4</text>
+  <text x="652" y="344" fill="#a16207" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">5 V — power choice</text>
+  <circle cx="510" cy="376" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="5" data-state="through" />
+  <circle cx="510" cy="376" r="4" fill="#166534" />
+  <text x="485" y="383" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">5</text>
+  <text x="448" y="383" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SELECT1 / SA1</text>
+  <circle cx="590" cy="376" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="6" data-state="through" />
+  <circle cx="590" cy="376" r="4" fill="#166534" />
+  <text x="615" y="383" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">6</text>
+  <text x="652" y="383" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="510" cy="415" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="7" data-state="open" />
+  <path d="M 502 407 L 518 423 M 518 407 L 502 423" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="422" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">7</text>
+  <text x="448" y="422" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">CPLD CLOCK / PICLK</text>
+  <circle cx="590" cy="415" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="8" data-state="through" />
+  <circle cx="590" cy="415" r="4" fill="#166534" />
+  <text x="615" y="422" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">8</text>
+  <text x="652" y="422" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD6</text>
+  <circle cx="510" cy="454" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="9" data-state="through" />
+  <circle cx="510" cy="454" r="4" fill="#166534" />
+  <text x="485" y="461" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">9</text>
+  <text x="448" y="461" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="590" cy="454" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="10" data-state="through" />
+  <circle cx="590" cy="454" r="4" fill="#166534" />
+  <text x="615" y="461" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">10</text>
+  <text x="652" y="461" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD7</text>
+  <circle cx="510" cy="493" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="11" data-state="through" />
+  <circle cx="510" cy="493" r="4" fill="#166534" />
+  <text x="485" y="500" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">11</text>
+  <text x="448" y="500" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD9</text>
+  <circle cx="590" cy="493" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="12" data-state="through" />
+  <circle cx="590" cy="493" r="4" fill="#166534" />
+  <text x="615" y="500" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">12</text>
+  <text x="652" y="500" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD10</text>
+  <circle cx="510" cy="532" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="13" data-state="open" />
+  <path d="M 502 524 L 518 540 M 518 524 L 502 540" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="539" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">13</text>
+  <text x="448" y="539" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">JTAG TDI</text>
+  <circle cx="590" cy="532" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="14" data-state="through" />
+  <circle cx="590" cy="532" r="4" fill="#166534" />
+  <text x="615" y="539" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">14</text>
+  <text x="652" y="539" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="510" cy="571" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="15" data-state="through" />
+  <circle cx="510" cy="571" r="4" fill="#166534" />
+  <text x="485" y="578" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">15</text>
+  <text x="448" y="578" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD14</text>
+  <circle cx="590" cy="571" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="16" data-state="through" />
+  <circle cx="590" cy="571" r="4" fill="#166534" />
+  <text x="615" y="578" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">16</text>
+  <text x="652" y="578" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD15</text>
+  <circle cx="510" cy="610" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="17" data-state="open" />
+  <path d="M 502 602 L 518 618 M 518 602 L 502 618" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="617" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">17</text>
+  <text x="448" y="617" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">3.3 V</text>
+  <circle cx="590" cy="610" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="18" data-state="open" />
+  <path d="M 582 602 L 598 618 M 598 602 L 582 618" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="615" y="617" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">18</text>
+  <text x="652" y="617" fill="#b42318" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">JTAG TMS / GPIO24 ID</text>
+  <circle cx="510" cy="649" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="19" data-state="through" />
+  <circle cx="510" cy="649" r="4" fill="#166534" />
+  <text x="485" y="656" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">19</text>
+  <text x="448" y="656" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD2</text>
+  <circle cx="590" cy="649" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="20" data-state="through" />
+  <circle cx="590" cy="649" r="4" fill="#166534" />
+  <text x="615" y="656" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">20</text>
+  <text x="652" y="656" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="510" cy="688" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="21" data-state="through" />
+  <circle cx="510" cy="688" r="4" fill="#166534" />
+  <text x="485" y="695" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">21</text>
+  <text x="448" y="695" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD1</text>
+  <circle cx="590" cy="688" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="22" data-state="open" />
+  <path d="M 582 680 L 598 696 M 598 680 L 582 696" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="615" y="695" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">22</text>
+  <text x="652" y="695" fill="#b42318" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">JTAG TDO</text>
+  <circle cx="510" cy="727" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="23" data-state="through" />
+  <circle cx="510" cy="727" r="4" fill="#166534" />
+  <text x="485" y="734" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">23</text>
+  <text x="448" y="734" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD3</text>
+  <circle cx="590" cy="727" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="24" data-state="through" />
+  <circle cx="590" cy="727" r="4" fill="#166534" />
+  <text x="615" y="734" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">24</text>
+  <text x="652" y="734" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD0</text>
+  <circle cx="510" cy="766" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="25" data-state="through" />
+  <circle cx="510" cy="766" r="4" fill="#166534" />
+  <text x="485" y="773" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">25</text>
+  <text x="448" y="773" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="590" cy="766" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="26" data-state="open" />
+  <path d="M 582 758 L 598 774 M 598 758 L 582 774" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="615" y="773" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">26</text>
+  <text x="652" y="773" fill="#b42318" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">WRITE / SWE</text>
+  <circle cx="510" cy="805" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="27" data-state="through" />
+  <circle cx="510" cy="805" r="4" fill="#166534" />
+  <text x="485" y="812" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">27</text>
+  <text x="448" y="812" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">TXN IN PROGRESS</text>
+  <circle cx="590" cy="805" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="28" data-state="through" />
+  <circle cx="590" cy="805" r="4" fill="#166534" />
+  <text x="615" y="812" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">28</text>
+  <text x="652" y="812" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">IPL ZERO</text>
+  <circle cx="510" cy="844" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="29" data-state="open" />
+  <path d="M 502 836 L 518 852 M 518 836 L 502 852" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="851" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">29</text>
+  <text x="448" y="851" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">RESET / SA0</text>
+  <circle cx="590" cy="844" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="30" data-state="through" />
+  <circle cx="590" cy="844" r="4" fill="#166534" />
+  <text x="615" y="851" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">30</text>
+  <text x="652" y="851" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="510" cy="883" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="31" data-state="open" />
+  <path d="M 502 875 L 518 891 M 518 875 L 502 891" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="890" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">31</text>
+  <text x="448" y="890" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">READ / SOE</text>
+  <circle cx="590" cy="883" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="32" data-state="through" />
+  <circle cx="590" cy="883" r="4" fill="#166534" />
+  <text x="615" y="890" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">32</text>
+  <text x="652" y="890" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD4</text>
+  <circle cx="510" cy="922" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="33" data-state="through" />
+  <circle cx="510" cy="922" r="4" fill="#166534" />
+  <text x="485" y="929" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">33</text>
+  <text x="448" y="929" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD5</text>
+  <circle cx="590" cy="922" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="34" data-state="through" />
+  <circle cx="590" cy="922" r="4" fill="#166534" />
+  <text x="615" y="929" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">34</text>
+  <text x="652" y="929" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="510" cy="961" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="35" data-state="through" />
+  <circle cx="510" cy="961" r="4" fill="#166534" />
+  <text x="485" y="968" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">35</text>
+  <text x="448" y="968" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">SD11</text>
+  <circle cx="590" cy="961" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="36" data-state="through" />
+  <circle cx="590" cy="961" r="4" fill="#166534" />
+  <text x="615" y="968" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">36</text>
+  <text x="652" y="968" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD8</text>
+  <circle cx="510" cy="1000" r="13" stroke="#b42318" stroke-width="2" fill="#fff1f0" data-pin="37" data-state="open" />
+  <path d="M 502 992 L 518 1008 M 518 992 L 502 1008" stroke="#b42318" stroke-width="3" fill="none" />
+  <text x="485" y="1007" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">37</text>
+  <text x="448" y="1007" fill="#b42318" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">JTAG TCK</text>
+  <circle cx="590" cy="1000" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="38" data-state="through" />
+  <circle cx="590" cy="1000" r="4" fill="#166534" />
+  <text x="615" y="1007" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">38</text>
+  <text x="652" y="1007" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD12</text>
+  <circle cx="510" cy="1039" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="39" data-state="through" />
+  <circle cx="510" cy="1039" r="4" fill="#166534" />
+  <text x="485" y="1046" fill="#17212b" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="bold">39</text>
+  <text x="448" y="1046" fill="#166534" font-size="19" text-anchor="end" font-family="Arial, sans-serif" font-weight="normal">GND</text>
+  <circle cx="590" cy="1039" r="13" stroke="#166534" stroke-width="2" fill="#ecfdf3" data-pin="40" data-state="through" />
+  <circle cx="590" cy="1039" r="4" fill="#166534" />
+  <text x="615" y="1046" fill="#17212b" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">40</text>
+  <text x="652" y="1046" fill="#166534" font-size="19" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">SD13</text>
+  <text x="70" y="1120" fill="#b42318" font-size="24" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">RED × = DO NOT CONNECT / leave bridge link OPEN</text>
+  <text x="70" y="1153" fill="#b42318" font-size="22" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">Open contacts: 1, 7, 13, 17, 18, 22, 26, 29, 31, 37</text>
+  <text x="70" y="1186" fill="#17212b" font-size="20" text-anchor="start" font-family="Arial, sans-serif" font-weight="normal">P = your 5 V power choice. Green = prepared straight-through route.</text>
+  <text x="70" y="1218" fill="#17212b" font-size="20" text-anchor="start" font-family="Arial, sans-serif" font-weight="bold">Interrupt contacts in the BRIDGE; leave the board headers intact.</text>
+  <rect x="60" y="1242" width="980" height="76" rx="6" fill="#fff8dc" stroke="#a16207" />
+  <text x="550" y="1272" fill="#854d0e" font-size="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold">Requires NEW straight-header firmware before group connection.</text>
+  <text x="550" y="1301" fill="#854d0e" font-size="18" text-anchor="middle" font-family="Arial, sans-serif" font-weight="normal">Current AO8 and X0 test images use a different mapping. Change links with power OFF.</text>
+</svg>

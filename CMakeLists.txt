@@ -61,7 +61,7 @@ set(M68K_SAVED_TEMPS
          -fcall-saved-x8 -fcall-saved-x9 -fcall-saved-x10 -fcall-saved-x11"
 )
 
-set(SUPPORTED_TARGETS "raspi64" "pbpro" "rockpro64" "virt")
+set(SUPPORTED_TARGETS "raspi64" "pbpro" "rockpro64" "virt" "bananapi-m5")
 set(TARGET "raspi64" CACHE STRING "One of target machines: ${SUPPORTED_TARGETS}")
 set_property(CACHE TARGET PROPERTY STRINGS ${SUPPORTED_TARGETS})
 
@@ -280,6 +280,28 @@ if (${TARGET} IN_LIST SUPPORTED_TARGETS)
         install(FILES ${CMAKE_SOURCE_DIR}/blobs/rk3399-pinebookpro.dtb DESTINATION .)
         install(FILES ${CMAKE_BINARY_DIR}/Emu68.img.gz DESTINATION .)
         install(FILES ${CMAKE_SOURCE_DIR}/scripts/extlinux.conf DESTINATION extlinux/)
+    elseif(${TARGET} STREQUAL "bananapi-m5")
+        if(NOT "${VARIANT}" STREQUAL "none" AND NOT "${VARIANT}" STREQUAL "pistorm-classic")
+            message(FATAL_ERROR "Banana Pi M5 supports none or pistorm-classic (existing EPM240 firmware).")
+        endif()
+        list(APPEND TARGET_FILES
+            src/bananapi/start_m5.c
+            src/bananapi/support_m5.c
+        )
+        add_compile_definitions(BANANAPI_M5)
+        set(M5_DTS ${CMAKE_SOURCE_DIR}/src/bananapi/emu68_bananapi_m5.dts)
+        if("${VARIANT}" STREQUAL "pistorm-classic")
+            set(M5_DTS ${CMAKE_SOURCE_DIR}/src/bananapi/emu68_bananapi_m5_pistorm.dts)
+        endif()
+        add_custom_command(
+            OUTPUT ${CMAKE_BINARY_DIR}/emu68-bananapi-m5.dtb
+            COMMAND ${DTC} -o ${CMAKE_BINARY_DIR}/emu68-bananapi-m5.dtb
+                    ${M5_DTS}
+            DEPENDS ${M5_DTS} ${CMAKE_SOURCE_DIR}/src/bananapi/emu68_bananapi_m5.dts
+            VERBATIM
+        )
+        add_custom_target(bananapi_m5_dtb ALL DEPENDS ${CMAKE_BINARY_DIR}/emu68-bananapi-m5.dtb)
+        install(FILES ${CMAKE_BINARY_DIR}/Emu68.img ${CMAKE_BINARY_DIR}/emu68-bananapi-m5.dtb DESTINATION .)
     elseif(${TARGET} STREQUAL "virt")
         list(APPEND TARGET_FILES
             src/virt/start_virt.c
@@ -320,6 +342,21 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
             list(APPEND BASE_FILES
                 src/boards/z2ram.c
                 src/boards/emu68rom.c
+            )
+        elseif(${TARGET} STREQUAL "bananapi-m5" AND ${VARIANT} STREQUAL "pistorm-classic")
+            add_compile_definitions(PISTORM_ANY_MODEL PISTORM_CLASSIC)
+            include_directories(src/pistorm)
+            # STATUS reads are called by the existing IRQ loop with live
+            # 68k registers. Every transport/callback in that path must
+            # preserve Emu68's established register ABI.
+            set_source_files_properties(
+                src/bananapi/m5_classic_bus.c
+                src/bananapi/ps_m5_protocol.c
+                PROPERTIES COMPILE_FLAGS "${M68K_FIXED_REGS} -fno-optimize-sibling-calls")
+            list(APPEND BASE_FILES
+                src/bananapi/m5_classic_bus.c
+                src/bananapi/ps_m5_protocol.c
+                src/bananapi/m5_bus_validation.c
             )
         else()
             message(FATAL_ERROR "PiStorm variants are supported on raspi targets, only.")
@@ -389,10 +426,16 @@ target_compile_options(Emu68.elf
   PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti -fno-exceptions>
 )
 
+set(EMU68_GZIP_ARGS -f)
+if("${TARGET}" STREQUAL "bananapi-m5")
+    # U-Boot booti loads the uncompressed Image directly.
+    list(APPEND EMU68_GZIP_ARGS -k)
+endif()
+
 add_custom_command(
     TARGET Emu68.elf POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -v -O binary "${CMAKE_BINARY_DIR}/Emu68.elf" "${CMAKE_BINARY_DIR}/Emu68.img"
-    COMMAND ${GZIP} -f "${CMAKE_BINARY_DIR}/Emu68.img"
+    COMMAND ${GZIP} ${EMU68_GZIP_ARGS} "${CMAKE_BINARY_DIR}/Emu68.img"
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
 

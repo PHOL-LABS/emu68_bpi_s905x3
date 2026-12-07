@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1410" viewBox="0 0 1200 1410" role="img" aria-labelledby="title desc"><title id="title">68000 DIP64 socket: HALT17, RESET18 and GND16 or53</title><desc id="desc">Top view from component side. Pin1 at upper left beside the notch. Left row counts1 to32 downward, right row64 to33 downward. Measure HALT at17 and RESET at18 relative to GND16 or53.</desc><rect width="1200" height="1410" fill="white"/>
+<text x='55' y='57' font-family='Arial,sans-serif' font-size='32' font-weight='700' fill='#102338'>68000: /HALT and /RESET measurement points</text>
+<text x='55' y='97' font-family='Arial,sans-serif' font-size='23' font-weight='700' fill='#25354a'>TOP VIEW of the empty 64-pin DIP CPU socket - component side</text>
+<text x='55' y='128' font-family='Arial,sans-serif' font-size='20' font-weight='400' fill='#25354a'>Rotate this drawing to match the actual pin-1 / notch marker. Not a bottom view.</text>
+<rect x='500' y='162' width='260' height='1042' fill='#f1f5f9' stroke='#334155' stroke-width='3'/>
+<circle cx="630" cy="162" r="22" fill="white"/><path d="M 608 162 A 22 22 0 0 0 652 162" fill="none" stroke="#334155" stroke-width="2"/>
+<text x='545' y='207' font-family='Arial,sans-serif' font-size='17' font-weight='700' fill='#334155'>NOTCH / PIN 1 END</text>
+<circle cx="518" cy="199" r="5" fill="#334155"/>
+<rect x='470' y='199' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='215' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#94a3b8'>1</text>
+<rect x='760' y='199' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='215' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#94a3b8'>64</text>
+<rect x='470' y='230' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='246' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>2</text>
+<rect x='760' y='230' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='246' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>63</text>
+<rect x='470' y='261' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='277' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>3</text>
+<rect x='760' y='261' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='277' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>62</text>
+<rect x='470' y='292' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='308' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>4</text>
+<rect x='760' y='292' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='308' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>61</text>
+<rect x='470' y='323' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='339' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>5</text>
+<rect x='760' y='323' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='339' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>60</text>
+<rect x='470' y='354' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='370' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>6</text>
+<rect x='760' y='354' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='370' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>59</text>
+<rect x='470' y='385' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='401' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>7</text>
+<rect x='760' y='385' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='401' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>58</text>
+<rect x='470' y='416' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='432' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>8</text>
+<rect x='760' y='416' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='432' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>57</text>
+<rect x='470' y='447' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='463' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>9</text>
+<rect x='760' y='447' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='463' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>56</text>
+<rect x='470' y='478' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='494' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>10</text>
+<rect x='760' y='478' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='494' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>55</text>
+<rect x='470' y='509' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='525' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>11</text>
+<rect x='760' y='509' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='525' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>54</text>
+<rect x='470' y='540' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='556' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>12</text>
+<rect x='760' y='540' width='30' height='16' fill='#dcfce7' stroke='#166534' stroke-width='3'/>
+<text x='807' y='556' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#166534'>53</text>
+<rect x='470' y='571' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='587' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>13</text>
+<rect x='760' y='571' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='587' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>52</text>
+<rect x='470' y='602' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='618' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>14</text>
+<rect x='760' y='602' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='618' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>51</text>
+<rect x='470' y='633' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='649' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>15</text>
+<rect x='760' y='633' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='649' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>50</text>
+<rect x='470' y='664' width='30' height='16' fill='#dcfce7' stroke='#166534' stroke-width='3'/>
+<text x='429' y='680' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#166534'>16</text>
+<rect x='760' y='664' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='680' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>49</text>
+<rect x='470' y='695' width='30' height='16' fill='#dbeafe' stroke='#1d4ed8' stroke-width='3'/>
+<text x='429' y='711' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#1d4ed8'>17</text>
+<rect x='760' y='695' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='711' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>48</text>
+<rect x='470' y='726' width='30' height='16' fill='#fee2e2' stroke='#b91c1c' stroke-width='3'/>
+<text x='429' y='742' font-family='Arial,sans-serif' font-size='21' font-weight='700' fill='#b91c1c'>18</text>
+<rect x='760' y='726' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='742' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>47</text>
+<rect x='470' y='757' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='773' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>19</text>
+<rect x='760' y='757' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='773' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>46</text>
+<rect x='470' y='788' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='804' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>20</text>
+<rect x='760' y='788' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='804' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>45</text>
+<rect x='470' y='819' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='835' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>21</text>
+<rect x='760' y='819' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='835' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>44</text>
+<rect x='470' y='850' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='866' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>22</text>
+<rect x='760' y='850' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='866' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>43</text>
+<rect x='470' y='881' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='897' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>23</text>
+<rect x='760' y='881' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='897' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>42</text>
+<rect x='470' y='912' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='928' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>24</text>
+<rect x='760' y='912' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='928' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>41</text>
+<rect x='470' y='943' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='959' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>25</text>
+<rect x='760' y='943' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='959' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>40</text>
+<rect x='470' y='974' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='990' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>26</text>
+<rect x='760' y='974' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='990' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>39</text>
+<rect x='470' y='1005' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1021' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>27</text>
+<rect x='760' y='1005' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1021' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>38</text>
+<rect x='470' y='1036' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1052' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>28</text>
+<rect x='760' y='1036' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1052' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>37</text>
+<rect x='470' y='1067' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1083' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>29</text>
+<rect x='760' y='1067' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1083' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>36</text>
+<rect x='470' y='1098' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1114' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>30</text>
+<rect x='760' y='1098' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1114' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>35</text>
+<rect x='470' y='1129' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1145' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>31</text>
+<rect x='760' y='1129' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1145' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>34</text>
+<rect x='470' y='1160' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='429' y='1176' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>32</text>
+<rect x='760' y='1160' width='30' height='16' fill='#ffffff' stroke='#94a3b8' stroke-width='1'/>
+<text x='807' y='1176' font-family='Arial,sans-serif' font-size='21' font-weight='400' fill='#94a3b8'>33</text>
+<text x='552' y='433' font-family='Arial,sans-serif' font-size='36' font-weight='700' fill='#334155'>68000</text>
+<text x='547' y='469' font-family='Arial,sans-serif' font-size='25' font-weight='700' fill='#334155'>64-pin DIP</text>
+<text x='537' y='514' font-family='Arial,sans-serif' font-size='23' font-weight='400' fill='#25354a'>CPU removed</text>
+<text x='541' y='562' font-family='Arial,sans-serif' font-size='22' font-weight='400' fill='#25354a'>Probe socket</text>
+<text x='550' y='591' font-family='Arial,sans-serif' font-size='22' font-weight='400' fill='#25354a'>contacts here</text>
+<line x1='265' y1='672' x2='421' y2='672' stroke='#166534' stroke-width='3'/>
+<text x='65' y='681' font-family='Arial,sans-serif' font-size='23' font-weight='700' fill='#166534'>GND / black probe</text>
+<line x1='265' y1='703' x2='421' y2='703' stroke='#1d4ed8' stroke-width='3'/>
+<text x='65' y='712' font-family='Arial,sans-serif' font-size='23' font-weight='700' fill='#1d4ed8'>/HALT</text>
+<line x1='265' y1='734' x2='421' y2='734' stroke='#b91c1c' stroke-width='3'/>
+<text x='65' y='743' font-family='Arial,sans-serif' font-size='23' font-weight='700' fill='#b91c1c'>/RESET</text>
+<line x1='842' y1='548' x2='945' y2='548' stroke='#166534' stroke-width='3'/>
+<text x='953' y='556' font-family='Arial,sans-serif' font-size='22' font-weight='700' fill='#166534'>GND (alternative)</text>
+<text x='65' y='1263' font-family='Arial,sans-serif' font-size='23' font-weight='700' fill='#102338'>Black probe: GND16 or GND53. Red probe: /HALT17, then /RESET18.</text>
+<text x='65' y='1302' font-family='Arial,sans-serif' font-size='22' font-weight='400' fill='#25354a'>After STATUS=0 assertion, both /HALT and /RESET should be LOW (near 0 V).</text>
+<text x='65' y='1338' font-family='Arial,sans-serif' font-size='22' font-weight='700' fill='#b91c1c'>CPU socket numbers only - NOT Banana Pi / Raspberry Pi header numbers.</text>
+<text x='65' y='1373' font-family='Arial,sans-serif' font-size='19' font-weight='400' fill='#64748b'>Source: Motorola/NXP MC68000UM, figure11-1 (DIP64 pinout).</text>
+</svg>

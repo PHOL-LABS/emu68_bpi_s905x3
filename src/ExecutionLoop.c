@@ -379,6 +379,10 @@ extern volatile unsigned char bus_lock;
 
 static inline int GetIPLLevel()
 {
+#ifdef BANANAPI_M5
+    // Same classic STATUS transaction, using the board's real GPIO banks.
+    return (ps_read_status_reg() >> STATUS_SHIFT_IPL) & 7;
+#else
     volatile uint32_t *gpio = (void *)0xf2200000;
 
     *(gpio + 7) = LE32(REG_STATUS << PIN_A0);
@@ -392,6 +396,7 @@ static inline int GetIPLLevel()
     *(gpio + 10) = LE32(0xffffec);
 
     return (value >> 21) & 7;
+#endif
 }
 
 #else

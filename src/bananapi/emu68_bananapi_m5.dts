@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MPL-2.0
+/dts-v1/;
+
+// Deliberately minimal Emu68 handoff tree, not a Linux board description.
+/ {
+    compatible = "bananapi,bpi-m5", "amlogic,sm1";
+    model = "Banana Pi BPI-M5 (Emu68 first boot)";
+    #address-cells = <1>;
+    #size-cells = <1>;
+
+    chosen {
+        stdout-path = "/soc@0/serial@ff803000:115200n8";
+    };
+
+    memory@10000000 {
+        device_type = "memory";
+        reg = <0x10000000 0x70000000>;
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0>; enable-method = "psci"; };
+        cpu@1 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <1>; enable-method = "psci"; };
+        cpu@2 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <2>; enable-method = "psci"; };
+        cpu@3 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <3>; enable-method = "psci"; };
+    };
+
+    psci {
+        compatible = "arm,psci-1.0";
+        method = "smc";
+    };
+
+    emu68 {
+        defaults {
+            enable-interpreter;
+        };
+    };
+
+    // The existing GIC discovery uses this symbol and a nonempty ranges list.
+    __symbols__ {
+        gicv2 = "/soc@0/interrupt-controller@ffc01000";
+    };
+
+    soc@0 {
+        compatible = "simple-bus";
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges = <0x00000000 0x00000000 0xffffffff>;
+
+        serial@ff803000 {
+            compatible = "amlogic,meson-gx-uart";
+            reg = <0xff803000 0x18>;
+            status = "okay";
+        };
+
+        interrupt-controller@ffc01000 {
+            compatible = "arm,gic-400";
+            reg = <0xffc01000 0x1000>, <0xffc02000 0x2000>;
+            interrupt-controller;
+            #interrupt-cells = <3>;
+            #address-cells = <0>;
+        };
+    };
+};

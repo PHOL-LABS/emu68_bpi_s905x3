@@ -3442,8 +3442,10 @@ void do_reset()
 {
     void ps_send_reset();
 
+#ifndef BANANAPI_M5
     struct Size sz = get_display_size();
     init_display(sz, NULL, NULL);
+#endif
 
     ps_send_reset();
 }

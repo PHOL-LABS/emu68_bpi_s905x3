@@ -32,6 +32,9 @@
 #include "spinlock.h"
 #include "intc.h"
 #include "globals.h"
+#ifdef BANANAPI_M5
+#include "platform/bananapi_m5.h"
+#endif
 #ifdef PISTORM_ANY_MODEL
 #include "ps_protocol.h"
 #endif
@@ -69,7 +72,11 @@ __asm__("   .section .startup           \n"
 
 "_start:                            \n"
 "       mrs     x9, MPIDR_EL1       \n" /* Non BSP cores should be sleeping, but put them to sleep if case they were not */
+#ifdef BANANAPI_M5
+"       ands    x9, x9, #" xstr(BPI_M5_CPU_AFFINITY_MASK) "\n"
+#else
 "       ands    x9, x9, #3          \n"
+#endif
 "       b.eq    2f                  \n"
 "1:     wfe                         \n"
 "       b 1b                        \n"
@@ -83,6 +90,9 @@ __asm__("   .section .startup           \n"
 "       mrs     x10, SCTLR_EL1      \n" /* If necessary, set endianess of EL1 and EL0 before fetching any data */
 "       orr     x10, x10, #(1 << 25) | (1 << 24)\n"
 "       msr     SCTLR_EL1, x10      \n"
+#ifdef BANANAPI_M5
+"       isb                         \n"
+#endif
 #endif
 /*
     At this point we have correct endianess and the code is executing, but we do not really know where
@@ -105,7 +115,12 @@ __asm__("   .section .startup           \n"
 "       str     x9, [x16, #8]       \n"
 "       add     x9, x9, x10         \n"
 "       str     x9, [x16, #16]      \n"
+#ifdef BANANAPI_M5
+"       mov     x9, #" xstr(MMU_ACCESS|MMU_ATTR_DEVICE|MMU_PAGE) "\n"
+"       movk    x9, #0xc000, lsl #16 \n"
+#else
 "       add     x9, x9, x10         \n"
+#endif
 "       str     x9, [x16, #24]      \n"
 
 "       adrp    x16, mmu_kernel_L1  \n" /* x16 - address of kernel's L1 map */
@@ -188,6 +203,9 @@ __asm__("   .section .startup           \n"
 "       mrs     x10, SCTLR_EL2      \n" /* If necessary, set endianess of EL2 before fetching any data */
 "       orr     x10, x10, #(1 << 25)\n"
 "       msr     SCTLR_EL2, x10      \n"
+#ifdef BANANAPI_M5
+"       isb                         \n"
+#endif
 #endif
 "       mrs     x10, MDCR_EL2       \n" /* Enable event counters */
 "       orr     x10, x10, #0x80     \n"
@@ -332,11 +350,18 @@ __asm__(
 "       .balign  32                 \n"
 "       .globl  _secondary_start    \n"
 "_secondary_start:                  \n"
+#ifdef BANANAPI_M5
+"       mrs     x19, MPIDR_EL1      \n" /* Capture firmware entry identity before the existing EL transition */
+"       mrs     x20, CurrentEL      \n"
+#endif
 "       mrs     x9, CurrentEL       \n" /* Since we do not use EL2 mode yet, we fall back to EL1 immediately */
 "       and     x9, x9, #0xc        \n"
 "       cmp     x9, #8              \n"
 "       b.eq    _sec_leave_EL2      \n" /* In case of EL2 or EL3 switch back to EL1 */
 "       b.gt    _sec_leave_EL3      \n"
+#ifdef BANANAPI_M5
+"       b       bpi_m5_secondary_el1\n"
+#endif
 "_sec_continue_boot:                \n"
 
 "       adrp    x9, temp_stack      \n" /* Set up stack */
@@ -344,7 +369,12 @@ __asm__(
 "       ldr     x9, [x9]            \n"
 "       mov     sp, x9              \n"
 
-"2:     ldr     x30, =secondary_boot\n"
+"2:                                 \n"
+#ifdef BANANAPI_M5
+"       mov     x0, x19             \n"
+"       mov     x1, x20             \n"
+#endif
+"       ldr     x30, =secondary_boot\n"
 "       br      x30                 \n"
 
 "_sec_leave_EL3:                    \n"
@@ -367,6 +397,9 @@ __asm__(
 "       mrs     x10, SCTLR_EL1      \n" /* If necessary, set endianess of EL1 and EL0 before fetching any data */
 "       orr     x10, x10, #(1 << 25) | (1 << 24)\n"
 "       msr     SCTLR_EL1, x10      \n"
+#endif
+#ifdef BANANAPI_M5
+"       isb                         \n"
 #endif
 "       mrs     x10, MDCR_EL2       \n" /* Enable event counters */
 "       orr     x10, x10, #0x80     \n"
@@ -407,7 +440,11 @@ volatile uint8_t boot_lock;
 
 void serial_writer();
 
+#ifdef BANANAPI_M5
+void secondary_boot(uint64_t entry_mpidr, uint64_t entry_el)
+#else
 void secondary_boot(void)
+#endif
 {
     uint64_t cpu_id;
     uint64_t tmp;
@@ -415,8 +452,15 @@ void secondary_boot(void)
     int async_log = 0;
 
     __asm__ volatile("mrs %0, MPIDR_EL1":"=r"(cpu_id));
+#ifdef BANANAPI_M5
+    const uint64_t el1_mpidr = cpu_id;
+#endif
    
+#ifdef BANANAPI_M5
+    cpu_id = bpiM5CpuId(cpu_id);
+#else
     cpu_id &= 3;
+#endif
     
     /* Enable caches and cache maintenance instructions from EL0 */
     __asm__ volatile("mrs %0, SCTLR_EL1":"=r"(tmp));
@@ -435,7 +479,10 @@ void secondary_boot(void)
     tmp = 0x80000000; // Enable cycle counter
     __asm__ volatile("msr PMCNTENSET_EL0, %0; isb"::"r"(tmp));
 
-    kprintf("[BOOT] Started CPU%d\n", cpu_id);
+#ifdef BANANAPI_M5
+    bpiM5CheckSecondary(entry_mpidr, entry_el, el1_mpidr);
+#endif
+    kprintf("[BOOT] Started CPU%d\n", (int)cpu_id);
     
     if (cpu_id == 1)
     {
@@ -464,8 +511,12 @@ void secondary_boot(void)
 #ifdef PISTORM_ANY_MODEL
     if (cpu_id == 1)
     {
+#ifndef BANANAPI_M5
         if (async_log)
             serial_writer();
+#else
+        (void)async_log; // M5 uses its synchronous AO UART; keep this core reserved.
+#endif
     }
     else if (cpu_id == 2)
     {
@@ -628,6 +679,7 @@ void make_emu68_node()
         dt_add_property(e, "ppc-jit-size", &size, 4);
     }
 
+#if !defined(BANANAPI_M5) || !defined(PISTORM_CLASSIC)
     /* Create vc4-mem property if it doesn't exist */
     if (!dt_find_property(e, "vc4-mem"))
     {
@@ -648,6 +700,7 @@ void make_emu68_node()
         }
     }
 
+#endif
     /*
         Check if /emu68/cma node exists. If this is the case, MMU setup will assign 
         uncached memory for it. For now make sure the second 32 bit word of "reg"
@@ -831,6 +884,11 @@ void boot(void *dtree)
     uintptr_t initramfs_size = 0;    
     boot_lock = 0;
 
+#ifdef BANANAPI_M5
+    setup_serial();
+    kprintf("[M5] Entered shared Emu68 boot path\n");
+#endif
+
     /* Get CTR_EL0 */
     __asm__ volatile("mrs %0, CTR_EL0":"=r"(globals.dcache_mask_bits));
     globals.dcache_mask_bits = 2 + ((globals.dcache_mask_bits >> 16) & 15);
@@ -855,6 +913,10 @@ void boot(void *dtree)
 
     /* Parse device tree */
     dt_parse((void*)dtree);
+
+#ifdef BANANAPI_M5
+    bpiM5PrepareMemory();
+#endif
 
     /* Build and fix /emu68 node in device tree */
     make_emu68_node();
@@ -1213,6 +1275,23 @@ void boot(void *dtree)
 
     intc_global_init();
 
+#ifdef BANANAPI_M5
+    for (unsigned int cpu_id = 1; cpu_id < 4; cpu_id++) {
+        while (__atomic_test_and_set(&boot_lock, __ATOMIC_ACQUIRE)) {
+            __asm__ volatile("yield");
+        }
+        void* stack = tlsf_malloc(tlsf, 65536);
+        if (!stack) {
+            kprintf("[M5] Failed to allocate CPU%d stack\n", cpu_id);
+            while (1) {
+                __asm__ volatile("wfe");
+            }
+        }
+        temp_stack = (uintptr_t)stack + 65536;
+        kprintf("[BOOT] Waking up CPU%d through PSCI\n", cpu_id);
+        bpiM5StartSecondary(cpu_id, mmu_virt2phys((intptr_t)_secondary_start));
+    }
+#else
     while(__atomic_test_and_set(&boot_lock, __ATOMIC_ACQUIRE)) __asm__ volatile("yield");
     kprintf("[BOOT] Waking up CPU 1\n");
     temp_stack = (uintptr_t)tlsf_malloc(tlsf, 65536) + 65536;
@@ -1248,6 +1327,7 @@ void boot(void *dtree)
     while(__atomic_test_and_set(&boot_lock, __ATOMIC_ACQUIRE)) { __asm__ volatile("yield"); }
 
     __atomic_clear(&boot_lock, __ATOMIC_RELEASE);
+#endif
 
     __asm__ volatile("msr VBAR_EL1, %0"::"r"((uintptr_t)&__vectors_start));
     kprintf("[BOOT] VBAR set to %p\n", (uintptr_t)&__vectors_start);

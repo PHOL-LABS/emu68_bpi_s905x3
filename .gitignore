@@ -18,6 +18,10 @@ install/
 # Prerequisites
 *.d
 
+# Python build/test caches
+__pycache__/
+*.py[cod]
+
 # Object files
 *.o
 *.ko
