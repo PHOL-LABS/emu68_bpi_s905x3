@@ -22,7 +22,7 @@ import zlib
 root = Path(__file__).resolve().parents[1]
 base = root/'build-m5'
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'),default='native-bus')
+parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'),default='native-bus')
 args = parser.parse_args()
 out = base/args.release
 tools = base/'deps/tools/usr'
@@ -64,7 +64,21 @@ assert kernel[offset+12:offset+16] == b'GNU\0'
 build_id = kernel[offset+16:offset+36].hex()
 (out/'build-id.txt').write_text(build_id+'\n')
 
-image,files = make_image(kernel,dtb,bootloader,native_bus=True)
+image_options={'native_bus':True}
+if args.release=='native-bus-v7':
+    image_options['native_readme']=(
+        'Emu68 M5 native bus v7. AI-assisted; new timing hardware validation PENDING.\r\n'
+        'No fixed transaction waits; transport checks/statistics OFF; WR one high/one low store.\r\n'
+        'Default TXN polling is unbounded; a transport failure can hang or corrupt data.\r\n'
+        'Existing installed A2000/direct40pin setup, original68000 removed; no reset jumper.\r\n'
+        'UART1152008N1: p=benchmark b=16blits t=full tests G=cached fitted ROM after full PASS.\r\n'
+        'Tests and explicit pre-boot comparisons remain active. p/b invalidate PASS.\r\n'
+        'g=physical ROM a=assert r=status h=help. No f/c/o/v runtime profiles.\r\n'
+        'Real Amiga RGB/composite output; M5 HDMI/RTG/SD drivers not implemented.\r\n'
+        'CPLD firmware, nominal200MHz clock, CPU/MMU/core roles unchanged. No ROM file included.\r\n'
+        'Earlier firmware boot interval is not reset-controlled. Read bananapi_m5_v7.md.\r\n'
+    ).encode('ascii')
+image,files = make_image(kernel,dtb,bootloader,**image_options)
 assert set(files) == {'EMU68.IMG','M5.DTB','BOOT.CMD','BOOT.SCR','README.TXT','SHA256.TXT'}
 assert b'booti ${kernel_addr_r} - ${fdt_addr_r}' in files['BOOT.CMD']
 image_path = out/('emu68-bananapi-m5-'+args.release+'.img')
@@ -93,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='emu68-native-fat-') as directory:
         header[4:8] = bytes(4)
         assert zlib.crc32(header) == expected_crc
         assert zlib.crc32(files['BOOT.SCR'][64:]) == struct.unpack_from('>I',files['BOOT.SCR'],24)[0]
-        assert make_image(kernel,dtb,bootloader,native_bus=True)[0] == image
+        assert make_image(kernel,dtb,bootloader,**image_options)[0] == image
         with gzip.open(image_path.with_suffix('.img.gz')) as stream:
             assert stream.read() == image
         log.write('Boot-script CRC/syntax, deterministic image regeneration and gzip round trip passed.\n')
@@ -122,6 +136,7 @@ names.update(compiled_names)
 names.update(('README.md','CONTRIBUTING.md','CODING_STYLE.md',
               'tests/test_m5_native_bus.c','tests/test_m5_cpu_identity.c','tests/test_m5_image.py',
               'tests/test_m5_blitter_wait.c'))
+if args.release=='native-bus-v7': names.add('tests/test_m5_native_inline.c')
 names.update(str(p.relative_to(root)) for p in (root/'docs/platforms').iterdir()
              if p.is_file() and p.suffix in ('.md','.csv','.svg'))
 overrides = {name:(root/name).read_bytes() for name in sorted(names)}
@@ -133,25 +148,31 @@ for name in ['prior-'+name for name in evidence]+[
         'reference-pistorm.v','reference-clk-sm1.c','reference-clock-sources.json',
         'python-tests.txt','native-host-checks.txt','image-host-checks.txt','build-id.txt']:
     overrides['release-evidence/'+name] = (out/name).read_bytes()
-if args.release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
     for name in ('probePairStore.disasm','probePairLoad.disasm'):
         overrides['release-evidence/'+name] = (out/name).read_bytes()
     for name in ('hardware-v1-failure.txt','hardware-v1-observation.json'):
         data=(base/'native-bus-v2'/name).read_bytes()
-        if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'): (out/name).write_bytes(data)
+        if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'): (out/name).write_bytes(data)
         overrides['release-evidence/'+name] = data
-if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
     for name in ('hardware-v2-fail-and-pass.txt','hardware-v2-observation.json'):
-        if args.release in ('native-bus-v4','native-bus-v5','native-bus-v6'): shutil.copy2(base/'native-bus-v3'/name,out/name)
+        if args.release in ('native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'): shutil.copy2(base/'native-bus-v3'/name,out/name)
         overrides['release-evidence/'+name] = (out/name).read_bytes()
 
-if args.release in ('native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v5','native-bus-v6','native-bus-v7'):
     for name in ('hardware-v4-cold-timeout.txt','hardware-v4-observation.json'):
-        if args.release=='native-bus-v6': shutil.copy2(base/'native-bus-v5'/name,out/name)
+        if args.release in ('native-bus-v6','native-bus-v7'): shutil.copy2(base/'native-bus-v5'/name,out/name)
         overrides['release-evidence/'+name]=(out/name).read_bytes()
 if args.release=='native-bus-v6':
     for name in ('hardware-v5-uart.txt','hardware-v5-observation.json'):
         overrides['release-evidence/'+name]=(out/name).read_bytes()
+if args.release=='native-bus-v7':
+    for name in ('hardware-v5-uart.txt','hardware-v5-observation.json'):
+        shutil.copy2(base/'native-bus-v6'/name,out/name)
+        overrides['release-evidence/'+name]=(out/name).read_bytes()
+    for path in out.glob('ps_*.disasm'):
+        overrides['release-evidence/'+path.name]=path.read_bytes()
 
 source_path = out/('emu68-m5-'+args.release+'-source.tar.gz')
 with tarfile.open(base/'diagrom-read/emu68-m5-diagrom-read-source.tar.gz') as source:
@@ -206,17 +227,17 @@ metadata = {
     'licenses':'Existing signed U-Boot/FIP sources/licenses retained in build-m5/release',
     'source_sha256':{name:sha(data) for name,data in overrides.items()},
 }
-if args.release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
     metadata['v1_partial_hardware_result'] = json.loads((out/'hardware-v1-observation.json').read_text())
     metadata['v2_fix'] = 'Replace unsupported test SIMD Q memory access with handler-supported STP/LDP128; shared decoder and transport unchanged'
     metadata['host_validation']['paired_opcode_regression'] = 'Actual STP/LDP helper opcodes match existing handler; no Q memory instruction; vectors source identical to v1'
-if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
     metadata['v2_hardware_result']=json.loads((out/'hardware-v2-observation.json').read_text())
     metadata['v3_change']='Blitter DMA enable/disable readback, fresh-IRQ verification, dummy access, two-sample completion, memory guards and failure dumps; b repeats16blits, does not unlock g'
     metadata['commands']['b']='8 rounds/16blits, save/restore64KiB, assert reset; invalidates full-test gate'
     metadata['host_validation']['completion_guard']='PASS normal and ASan/UBSan: stale IRQ, fast completion, timeout, lost DMA, false-idle confirmation, busy-to-idle'
     metadata['v3_status']='Diagnostic hardening; intermittent v2 failure root cause not established; no hardware fix claimed'
-if args.release in ('native-bus-v4','native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
     metadata['v4_change']='Bounded inherited-blitter idle drain before saving RAM/programming registers; omit redundant same-state GPIO writes; benchmark p; optional500ns packet profile f; opt-in high-ROM shadow G in reserved M5 BSS'
     metadata['commands']['p']='Physical ROM/Chip RAM/custom read timing; invalidates full-test gate'
     metadata['commands']['f']='Select candidate500ns data/WR packet guards; read/release guards remain2000ns; invalidates full-test gate'
@@ -228,7 +249,7 @@ if args.release in ('native-bus-v4','native-bus-v5','native-bus-v6'):
     metadata['host_validation']['packet_profiles']='Both profiles pass data/ordering/lane/IPL model; frozen fast-guard counter bounded with cleanup'
     metadata['host_validation']['cold_idle_guard']='Normal and sanitized: idle, pending drain, timeout, false initial idle/recheck; no BLT register programming'
     metadata['host_validation']['ROM_backing']='ELF BSS size512KiB/alignment4096 verified; runtime validates physical range/contiguity, source/mapped CRCs and first/last translations'
-if args.release in ('native-bus-v5','native-bus-v6'):
+if args.release in ('native-bus-v5','native-bus-v6','native-bus-v7'):
     metadata['v4_hardware_result']=json.loads((out/'hardware-v4-observation.json').read_text())
     metadata['v5_change']='One-time DMA-off A-only one-word cold initialization before idle guard; D DMA disabled, fresh IRQ/two idle reads required; no retry or result bypass'
     metadata['commands']['p']='Independent CPU read benchmark with DMA disabled; no blitter initialization/start/BUSY wait; invalidates full-test gate'
@@ -243,10 +264,20 @@ if args.release=='native-bus-v6':
     metadata['performance_status']='V5 measured ROM4096 reads120097us default vs83061us at500ns; new GPIO profile speed not hardware measured'
     metadata['cold_start_limit']='V5 A-only initialization passed in one recorded hardware run, retained unchanged; repeat cold reliability not established'
     metadata['host_validation']['GPIO_profiles']='All four timing/latch combinations; data lanes/width/ordering, explicit/periodic audit faults, ignored output write, missing TXN, bounded timeout/frozen timer and cleanup; read/write operation counts reduced in model'
+if args.release=='native-bus-v7':
+    metadata['v5_hardware_result']=json.loads((out/'hardware-v5-observation.json').read_text())
+    metadata['v7_change']='Forced-inline constant-MMIO transport; no fixed packet/read/post-TXN delays, per-access DSB, function-pointer IO, periodic audits or default failure branches; cached GPIO latches and data direction'
+    for command in ('f','c','o','v'): metadata['commands'].pop(command,None)
+    metadata['build_options']={'M5_BUS_CHECKS':0,'M5_BUS_STATS':0,'M5_BUS_STROBE_WRITES':1}
+    metadata['failure']='Default TXN wait is unbounded, matching RPi polling style; hardware faults may hang or return corrupt data without transport diagnostics. Test comparisons and full-PASS boot gate remain active. CHECKS=ON adds pin/TXN checks and a65536-poll timeout.'
+    metadata['cold_start_limit']='V5 A-only initialization retained; one prior hardware success, new transport timing and repeated cold reliability await hardware.'
+    metadata['performance_status']='No v7 hardware benchmark yet. Default fixed wait budget is zero; actual pulse widths/access latency depend on MMIO fabric and are not claimed to be a measured number of nanoseconds.'
+    metadata['host_validation']['native_matrix']='Checks0/1 x stats0/1 x strobe stores1/3; normal and ASan/UBSan; all byte values, lanes, odd/wide/wrap/IPL, diagnostic faults and cleanup'
+    metadata['host_validation']['native_assembly']='Raw hot symbols have no BL/BLR, DSB or counter access; byte read/write have no stack access or multiply; original fixed guest GPRs preserved'
 (out/'provenance.json').write_text(json.dumps(metadata,indent=2)+'\n')
 startup_note=(
     'V5 initializes cold state once with DMA-off programming and a one-word A-only job; no destination DMA; no retry.\n'
-    if args.release in ('native-bus-v5','native-bus-v6') else
+    if args.release in ('native-bus-v5','native-bus-v6','native-bus-v7') else
     'V4 first drains inherited busy blitter before RAM snapshots/register programming; may alter other Chip RAM pre-boot.\n')
 (out/'README.txt').write_text(
     'Emu68 M5 native classic '+args.release+'. AI-assisted; new kernel hardware results PENDING.\n'
@@ -256,8 +287,12 @@ startup_note=(
     't=full ROM/RAM/address/width/abort/DMA/IPL/CIA/video/reset tests. Allow several minutes.\n'
     'v3: b=focused8 rounds/16blits+RAM restore; send full BD audit. b does not unlock g; full t still required.\n'
     'v4: p=read timing (invalidates PASS); after full t use G=verified cached512KiB ROM, g=physical-ROM baseline.\n'
-    'f=500ns packet candidate, c=default2000ns; compare p results and require full t under selected profile.\n'
-    'v6: o=cached GPIO latches, v=per-write verified; both invalidate PASS. Compare f,p,o,p then full t,G.\n'
+    + ('v7: no fixed waits; checks/statistics OFF; one WR-high store then one WR-low store.\n'
+       'No f/c/o/v profiles: compile-time options only. Capture p, then b, then full t, then G.\n'
+       'TXN polling remains mandatory and is unbounded by default; failed transport may hang/corrupt data.\n'
+       if args.release=='native-bus-v7' else
+       'f=500ns packet candidate, c=default2000ns; compare p results and require full t under selected profile.\n'
+       'v6: o=cached GPIO latches, v=per-write verified; both invalidate PASS. Compare f,p,o,p then full t,G.\n')
     + startup_note +
     'Require NATIVE TESTS PASS and visually confirm red/green/blue/white/black on Amiga display.\n'
     'Then g=try fitted DiagROM through existing68k runtime on SAME image. JIT default; interpreter via U-Boot emu68_mode.\n'

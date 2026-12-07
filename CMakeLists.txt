@@ -345,6 +345,14 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
             )
         elseif(${TARGET} STREQUAL "bananapi-m5" AND ${VARIANT} STREQUAL "pistorm-classic")
             add_compile_definitions(PISTORM_ANY_MODEL PISTORM_CLASSIC)
+            option(M5_BUS_CHECKS "Enable diagnostic checks in native M5 transactions" OFF)
+            option(M5_BUS_STATS "Count native M5 MMIO operations" OFF)
+            set(M5_BUS_STROBE_WRITES 1 CACHE STRING "GPIO writes per native WR high phase (1 or 3)")
+            if(NOT M5_BUS_STROBE_WRITES MATCHES "^(1|3)$")
+                message(FATAL_ERROR "M5_BUS_STROBE_WRITES must be 1 or 3")
+            endif()
+            add_compile_definitions(M5_BUS_CHECKS=$<BOOL:${M5_BUS_CHECKS}>
+                M5_BUS_STATS=$<BOOL:${M5_BUS_STATS}> M5_BUS_STROBE_WRITES=${M5_BUS_STROBE_WRITES})
             include_directories(src/pistorm)
             # STATUS reads are called by the existing IRQ loop with live
             # 68k registers. Every transport/callback in that path must
@@ -353,6 +361,11 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
                 src/bananapi/m5_classic_bus.c
                 src/bananapi/ps_m5_protocol.c
                 PROPERTIES COMPILE_FLAGS "${M68K_FIXED_REGS} -fno-optimize-sibling-calls")
+            # Scheduling the large inline GPIO expressions increases register
+            # pressure enough to spill even byte accesses with the guest GPRs
+            # reserved. Keep this local to the M5 protocol implementation.
+            set_property(SOURCE src/bananapi/ps_m5_protocol.c APPEND_STRING
+                PROPERTY COMPILE_FLAGS " -fno-schedule-insns -fno-schedule-insns2")
             list(APPEND BASE_FILES
                 src/bananapi/m5_classic_bus.c
                 src/bananapi/ps_m5_protocol.c

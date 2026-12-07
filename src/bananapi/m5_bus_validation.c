@@ -463,7 +463,7 @@ static void runTests(void)
     interruptTest();
     videoTest();
     assertReset();
-    m5BusRequire(m5BusAudit(&m5_classic_bus));
+    if (!m5BusAudit(&m5_classic_bus)) m5BusStop("GPIO audit failed");
     tests_passed=true;
     kprintf("[NB] NATIVE TESTS PASS; RESET/HALT asserted; g=boot fitted ROM\n");
 }
@@ -471,14 +471,22 @@ static void runTests(void)
 static void benchmarkReads(const char* name, uint32_t address, unsigned int words)
 {
     uint32_t checksum=0;
+    uint64_t start=counter();
+#if !defined(M5_BUS_NATIVE) || M5_BUS_STATS
     uint64_t cycles=m5_classic_bus.cycles,reads=m5_classic_bus.io_reads;
-    uint64_t writes=m5_classic_bus.io_writes,start=counter();
+    uint64_t writes=m5_classic_bus.io_writes;
+#endif
     for (unsigned int i=0;i<words;i++) checksum+=ps_read_16_int(address+2*i);
     uint64_t elapsed=counter()-start;
-    kprintf("[BM] %s words=%u elapsed_us=%llu ticks_per_word=%llu bus_cycles=%llu checksum=%08x\n",
-            name,words,microseconds(elapsed),elapsed/words,m5_classic_bus.cycles-cycles,checksum);
+    kprintf("[BM] %s words=%u elapsed_us=%llu ticks_per_word=%llu checksum=%08x\n",
+            name,words,microseconds(elapsed),elapsed/words,checksum);
+#if !defined(M5_BUS_NATIVE) || M5_BUS_STATS
+    kprintf("[BM] %s bus_cycles=%llu\n",name,m5_classic_bus.cycles-cycles);
     kprintf("[BM] %s GPIO reads=%llu writes=%llu optimized=%u\n",name,
             m5_classic_bus.io_reads-reads,m5_classic_bus.io_writes-writes,m5_classic_bus.optimized);
+#else
+    kprintf("[BM] GPIO/cycle instrumentation compiled out\n");
+#endif
 }
 
 static void benchmark(void)
@@ -493,8 +501,13 @@ static void benchmark(void)
     check("benchmark DMA disabled",0xdff002,0,dma & 0x07ff);
     exposeRam();
     kprintf("[BM] Read-only probe; DMACONR=%04x; no blitter init/start or BUSY wait\n",dma);
+#ifdef M5_BUS_NATIVE
+    kprintf("[BM] Native inline GPIO; no fixed waits; checks=%u stats=%u strobe_writes=%u\n",
+            M5_BUS_CHECKS,M5_BUS_STATS,M5_BUS_STROBE_WRITES);
+#else
     kprintf("[BM] Physical reads; timer=%lluHz; packet_guard_ns=%u; RD/bus-release=2000ns; rerun t before boot\n",
             m5_classic_bus.io.frequency,m5_classic_bus.fast_packets ? 500 : 2000);
+#endif
     benchmarkReads("ROM",0xf80000,4096);
     benchmarkReads("ChipRAM",SCRATCH,4096);
     uint64_t start=counter();
@@ -508,7 +521,7 @@ void m5BusPrepareRuntime(void)
 {
     // Called at EL1 after the existing reset pulse, before either CPU engine.
     ensureBlitterIdle();
-    m5BusRequire(m5BusAudit(&m5_classic_bus));
+    if (!m5BusAudit(&m5_classic_bus)) m5BusStop("GPIO audit failed");
     if (!shadow_requested) {
         kprintf("[RS] Physical-ROM baseline; all ROM accesses remain on the bus\n");
         return;
@@ -554,16 +567,22 @@ void m5BusPrepareRuntime(void)
 
 void m5BusValidationConsole(void)
 {
-    kprintf("[NB] Console v6; GPIO latch profile; A-only cold-init/ROM-shadow; JTAG INPUT\n");
-    kprintf("[NB] t=full tests b=repeat blitter p=benchmark f=500ns candidate c=2000ns g=physical ROM G=cached ROM\n");
+    kprintf("[NB] Console v7; native inline GPIO; checks=%u stats=%u strobe_writes=%u; no fixed waits\n",
+            M5_BUS_CHECKS,M5_BUS_STATS,M5_BUS_STROBE_WRITES);
+    kprintf("[NB] t=full tests b=repeat blitter p=benchmark g=physical ROM G=cached ROM\n");
     kprintf("[NB] g uses real Amiga video; M5 HDMI/RTG driver not implemented\n");
     for (;;) {
-        kprintf("[NB] READY (t/b/p/f/c/o/v/g/G/a/r/h)\n");
+        kprintf("[NB] READY (t/b/p/g/G/a/r/h)\n");
         while (rd32le(bpiM5UartAddress()+0xc) & (1U << 20)) __asm__ volatile("yield");
         char command=rd32le(bpiM5UartAddress()+4) & 255;
         if (command=='t') runTests();
         else if (command=='b') blitterRepeatProbe();
         else if (command=='p') benchmark();
+#ifdef M5_BUS_NATIVE
+        else if (command=='o' || command=='v' || command=='f' || command=='c') {
+            kprintf("[NB] Native path uses compile-time options; no runtime delay/profile dispatch\n");
+        }
+#else
         else if (command=='o' || command=='v') {
             assertReset();
             tests_passed=false;
@@ -578,6 +597,7 @@ void m5BusValidationConsole(void)
             kprintf("[BM] Packet guard=%uns; RD/bus-release remain2000ns; run p then full t; no hardware timing claim\n",
                     m5_classic_bus.fast_packets ? 500 : 2000);
         }
+#endif
         else if (command=='g' || command=='G') {
             if (!tests_passed) kprintf("[NB] BOOT REFUSED; run t and require complete PASS\n");
             else {
@@ -590,7 +610,7 @@ void m5BusValidationConsole(void)
         else if (command=='r') kprintf("[NB] STATUS=%04x X=%08x A=%08x cycles=%llu\n",
                                       ps_read_status_reg(),m5BusInputs(&m5_classic_bus,0),
                                       m5BusInputs(&m5_classic_bus,3),m5_classic_bus.cycles);
-        else if (command=='h') kprintf("[NB] t=full suite b=16 blits p=benchmark f/c=500/2000ns o/v=cached/verified GPIO; b/p/f/c/o/v invalidate PASS; g/G boot after full PASS\n");
+        else if (command=='h') kprintf("[NB] t=full suite b=16 blits p=benchmark; b/p invalidate PASS; g/G boot after full PASS; a=assert r=status\n");
     }
 }
 

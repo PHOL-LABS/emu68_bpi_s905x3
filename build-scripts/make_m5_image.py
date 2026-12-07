@@ -81,7 +81,7 @@ def short_name(name):
 
 def make_image(kernel, dtb, bootloader, cpu_checks=False, gpio_probe=False, gpio_loopback=False,
                pistorm_probe=False, straight_header=False, clock_probe=False, mclk_probe=False, cpld_clock=False,
-               cpld_status=False, cpld_data=False, cpld_write=False, direct_clock=False, cpld_checks=False, amiga_reset=False, rom_read=False, native_bus=False):
+               cpld_status=False, cpld_data=False, cpld_write=False, direct_clock=False, cpld_checks=False, amiga_reset=False, rom_read=False, native_bus=False, native_readme=None):
     if sum(bool(option) for option in (cpu_checks, gpio_probe, gpio_loopback, pistorm_probe, straight_header, clock_probe, mclk_probe, cpld_clock, cpld_status, cpld_data, cpld_write, direct_clock, cpld_checks, amiga_reset, rom_read, native_bus)) > 1:
         raise ValueError("Select one test payload, not both or multiple tests")
     if len(kernel) < 64 or kernel[56:60] != b"ARM\x64":
@@ -277,6 +277,8 @@ def make_image(kernel, dtb, bootloader, cpu_checks=False, gpio_probe=False, gpio
             "Interpreter: setenv emu68_mode interpreter then run bootcmd. Native tests are mode-independent; g selects that CPU mode.\r\n"
             "Read bananapi_m5_native_bus.md. Existing CPLD firmware retained; no JTAG/programming or EL2 changes.\r\n"
         ).encode("ascii")
+    if native_bus and native_readme is not None:
+        files["README.TXT"] = native_readme
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     files["SHA256.TXT"] = "".join(f"{digest}  {name}\r\n" for name, digest in hashes.items()).encode("ascii")
 

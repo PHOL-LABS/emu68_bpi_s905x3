@@ -66,16 +66,20 @@ void m5BusStop(const char* reason)
     for (;;) __asm__ volatile("wfe");
 }
 
-void m5BusRequire(bool success)
-{
-    if (!success) m5BusStop("classic bus failure");
-}
-
 void ps_setup_protocol(void)
 {
     __asm__ volatile("mrs %0, CNTFRQ_EL0" : "=r"(counter_frequency));
     m5_classic_bus.io=(struct M5BusIO){NULL,readReg,writeReg,ticks,delayUs,counter_frequency};
-    m5BusRequire(m5BusSetup(&m5_classic_bus));
+    // Startup checks are outside the real-time path and remain mandatory.
+    if (!m5BusSetup(&m5_classic_bus)) m5BusStop("classic bus setup failed");
+    for (unsigned int i=0;i<3;i++) {
+        static const uintptr_t direction[]={0xff634458,0xff800024,0xff634464};
+        static const uintptr_t output[]={0xff63445c,0xff800034,0xff634468};
+        m5_classic_bus.gpio_latches[2*i]=readReg(NULL,direction[i]);
+        m5_classic_bus.gpio_latches[2*i+1]=readReg(NULL,output[i]);
+    }
+    m5_classic_bus.data_driving=false;
+    m5_classic_bus.optimized=true; // Explicit pre-boot audits compare the live latches.
     kprintf("[NB] M5 native classic bus v1; nominal200MHz; RESET/HALT asserted; JTAG INPUT\n");
 }
 

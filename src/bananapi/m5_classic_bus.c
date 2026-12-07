@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // Classic EPM240 wire protocol; matching-number M5/PiStorm 40-pin header.
+// Legacy checked/timed implementation retained for setup, cleanup and
+// reference. Native callers use the inline implementation in m5_bus_native.h.
+#define M5_BUS_LEGACY_IMPLEMENTATION 1
 #include "platform/m5_classic_bus.h"
 
 #define X_DIR 0xff634458UL

@@ -11,7 +11,7 @@ import tempfile
 root=Path(__file__).resolve().parents[1]
 base=root/'build-m5'
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'),default='native-bus')
+parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'),default='native-bus')
 args=parser.parse_args()
 out=base/args.release
 out.mkdir(exist_ok=True)

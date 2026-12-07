@@ -221,6 +221,7 @@ static void released(struct Model* m)
     assert((*reg(m,0xff660020) & (1U<<31))==0);
 }
 
+#ifndef M5_NATIVE_MODEL_ONLY
 int main(void)
 {
     static struct Model model;
@@ -381,3 +382,4 @@ int main(void)
     puts("native M5 model: missing TXN start, bounded timeout/frozen timer, latched fault/no retry,16 stuck data bits, PLL/clock/reset faults, cleanup PASS");
     return 0;
 }
+#endif

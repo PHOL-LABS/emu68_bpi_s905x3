@@ -10,7 +10,7 @@ import tarfile
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'),default='native-bus')
+parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'),default='native-bus')
 args=parser.parse_args()
 release=args.release
 out=root/'build-m5'/release
@@ -41,6 +41,19 @@ with (out/'native-host-checks.txt').open('w') as log:
         if sanitized: guard_args+=['-fsanitize=address,undefined','-fno-omit-frame-pointer']
         run(guard_args)
         run([str(guard)])
+        if release=='native-bus-v7':
+            for checks in (0,1):
+                for stats in (0,1):
+                    for strobes in (1,3):
+                        target=out/f'native-inline-{checks}-{stats}-{strobes}-{int(sanitized)}'
+                        native_args=['cc','-std=c2x','-O2','-Wall','-Wextra','-Werror',
+                                     '-DM5_BUS_HOST_NATIVE=1',f'-DM5_BUS_CHECKS={checks}',
+                                     f'-DM5_BUS_STATS={stats}',f'-DM5_BUS_STROBE_WRITES={strobes}',
+                                     '-I'+str(root/'include'),str(root/'src/bananapi/m5_classic_bus.c'),
+                                     str(root/'tests/test_m5_native_inline.c'),'-o',str(target)]
+                        if sanitized: native_args+=['-fsanitize=address,undefined','-fno-omit-frame-pointer']
+                        run(native_args)
+                        run([str(target)])
     run(['cc','-std=c2x','-Wall','-Wextra','-Werror','-I'+str(root/'include'),
          str(root/'tests/test_m5_cpu_identity.c'),'-o',str(out/'test-cpu-identity')])
     run([str(out/'test-cpu-identity')])
@@ -59,6 +72,17 @@ with (out/'native-host-checks.txt').open('w') as log:
     assert '<ps_read_status_reg>' in process_irq
     (out/'ProcessIRQ.disasm').write_text(process_irq)
     log.write('New transport/callbacks preserve all existing fixed GPRs; ProcessIRQ calls native STATUS reader.\n')
+    if release=='native-bus-v7':
+        for symbol in ('ps_read_8_int','ps_read_16_int','ps_read_32_int','ps_write_8_int',
+                       'ps_write_16_int','ps_write_32_int','ps_read_64','ps_read_128','ps_read_status_reg'):
+            code=run(['aarch64-linux-gnu-objdump','-d','--disassemble='+symbol,str(out/'Emu68.elf')])
+            (out/(symbol+'.disasm')).write_text(code)
+            assert not re.search(r'\b(?:bl|blr)\s',code),symbol+' has a call'
+            assert not re.search(r'\b(?:dsb|mrs)\s',code),symbol+' retains DSB/counter read'
+            if symbol in ('ps_write_8_int','ps_read_8_int'):
+                assert '[sp' not in code,symbol+' spills to stack'
+                assert not re.search(r'\b(?:mul|madd|umulh)\s',code),symbol+' multiplies'
+        log.write('V7 native hot symbols: no BL/BLR, DSB or counter access; byte read/write have no stack access or multiply.\n')
 
     def symbols(path):
         data=run(['aarch64-linux-gnu-nm','--defined-only',str(path)])
@@ -75,7 +99,7 @@ with (out/'native-host-checks.txt').open('w') as log:
     (out/'build-id.txt').write_text(notes)
     header=run(['aarch64-linux-gnu-readelf','-h',str(out/'Emu68.elf')])
     assert 'big endian' in header and 'AArch64' in header
-    if release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6'):
+    if release in ('native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
         # Regression for the reported STR Q0,[X22] fault. Exercise only the
         # already-supported 64-bit integer-pair forms, not arbitrary Q loads.
         for symbol,mnemonic,encoding in (('probePairStore','stp',0x29000000),
@@ -96,7 +120,7 @@ with (out/'native-host-checks.txt').open('w') as log:
                 if name!='src/bananapi/m5_bus_validation.c':
                     assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
         log.write('V3 retains all v2 kernel sources except the pre-boot validation suite; new completion guard is test-only.\n')
-    if release in ('native-bus-v4','native-bus-v5','native-bus-v6'):
+    if release in ('native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'):
         size_symbols=run(['aarch64-linux-gnu-nm','-S','--defined-only',str(out/'Emu68.elf')])
         match=re.search(r'^([0-9a-f]+)\s+([0-9a-f]+)\s+[bB]\s+rom_shadow$',size_symbols,re.M)
         assert match and int(match[1],16)%4096==0 and int(match[2],16)==0x80000
@@ -105,14 +129,17 @@ with (out/'native-host-checks.txt').open('w') as log:
                    'include/platform/m5_pistorm.h','include/platform/m5_blitter_wait.h'}
         with tarfile.open(root/'build-m5/native-bus-v3/emu68-m5-native-bus-v3-source.tar.gz') as archive:
             for name in json.loads((root/'build-m5/native-bus-v3/build-source-files.json').read_text()):
+                if release=='native-bus-v7': permitted.update({'CMakeLists.txt','src/bananapi/ps_m5_protocol.c'})
                 if name not in permitted:
                     assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
         log.write('V4: aligned512KiB BSS ROM backing; same-state GPIO writes omitted; default2000ns/optional500ns packet guards tested; read/release guards, clock and CPU/exception/MMU implementations retained.\n')
-    if release in ('native-bus-v5','native-bus-v6'):
+    if release in ('native-bus-v5','native-bus-v6','native-bus-v7'):
         with tarfile.open(root/'build-m5/native-bus-v4/emu68-m5-native-bus-v4-source.tar.gz') as archive:
             for name in json.loads((root/'build-m5/native-bus-v4/build-source-files.json').read_text()):
                 allowed={'src/bananapi/m5_bus_validation.c','include/platform/m5_blitter_wait.h'}
                 if release=='native-bus-v6': allowed.update({'src/bananapi/m5_classic_bus.c','include/platform/m5_classic_bus.h'})
+                if release=='native-bus-v7': allowed.update({'CMakeLists.txt','src/bananapi/m5_classic_bus.c',
+                    'src/bananapi/ps_m5_protocol.c','include/platform/m5_classic_bus.h','include/platform/m5_pistorm.h'})
                 if name not in allowed:
                     assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
         log.write('V5/V6 retain v4 CPU, MMU and CPLD code; changes limited to pre-boot validation, cold blitter helper and v6 GPIO transport.\n')
@@ -122,6 +149,14 @@ with (out/'native-host-checks.txt').open('w') as log:
                 if name not in {'src/bananapi/m5_bus_validation.c','src/bananapi/m5_classic_bus.c','include/platform/m5_classic_bus.h'}:
                     assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
         log.write('V6 preserves v5 cold initialization/CPU/MMU/CPLD sources; GPIO optimization is opt-in.\n')
+    if release=='native-bus-v7':
+        with tarfile.open(root/'build-m5/native-bus-v6/emu68-m5-native-bus-v6-source.tar.gz') as archive:
+            allowed={'CMakeLists.txt','src/bananapi/m5_bus_validation.c','src/bananapi/m5_classic_bus.c',
+                     'src/bananapi/ps_m5_protocol.c','include/platform/m5_classic_bus.h','include/platform/m5_pistorm.h'}
+            for name in json.loads((root/'build-m5/native-bus-v6/build-source-files.json').read_text()):
+                if name not in allowed:
+                    assert (root/name).read_bytes()==archive.extractfile('emu68-m5/'+name).read(),name
+        log.write('V7 preserves v6 CPU/exception/MMU/core roles and cold blitter initialization; native bus specialization and build switches only.\n')
     assert run(['fdtget','-tx',str(out/'emu68-bananapi-m5.dtb'),'/soc@0','ranges']).strip()=='ff000000 f2000000 1000000'
     props=run(['fdtget','-p',str(out/'emu68-bananapi-m5.dtb'),'/emu68'])
     assert 'vc4-mem' not in props and 'disable-zorro' in props

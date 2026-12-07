@@ -1,6 +1,6 @@
 # M5 native classic PiStorm: installed-machine validation and first ROM boot
 
-Next build: [v6 GPIO performance profile](bananapi_m5_v6.md), retaining v5 cold initialization and cached-ROM options.
+Next build: [v7 native inline transport](bananapi_m5_v7.md), with zero fixed transaction waits and checks compiled out by default.
 The supplied v5 run passed initialization, full tests and ROM mapping; execution is still slow.
 The v2/v3 records below remain the successful baseline.
 
