@@ -10,6 +10,7 @@
 #include "platform/m5_blitter_wait.h"
 #include "A64.h"
 #include "mmu.h"
+#include "platform/m5_sd_boot.h"
 
 #define SCRATCH 0x40000U
 #define SCRATCH_SIZE 0x10000U
@@ -522,6 +523,12 @@ void m5BusPrepareRuntime(void)
     // Called at EL1 after the existing reset pulse, before either CPU engine.
     ensureBlitterIdle();
     if (!m5BusAudit(&m5_classic_bus)) m5BusStop("GPIO audit failed");
+#ifdef M5_SD_BOOT
+    if (m5_sd_requested) {
+        m5SdBootPrepare();
+        return;
+    }
+#endif
     if (!shadow_requested) {
         kprintf("[RS] Physical-ROM baseline; all ROM accesses remain on the bus\n");
         return;
@@ -571,13 +578,30 @@ void m5BusValidationConsole(void)
             M5_BUS_CHECKS,M5_BUS_STATS,M5_BUS_STROBE_WRITES);
     kprintf("[NB] t=full tests b=repeat blitter p=benchmark g=physical ROM G=cached ROM\n");
     kprintf("[NB] g uses real Amiga video; M5 HDMI/RTG driver not implemented\n");
+#ifdef M5_SD_BOOT
+    kprintf("[SD] SD boot v2 candidate; k=file Kickstart + pure68k SD after full t PASS\n");
+#endif
     for (;;) {
+#ifdef M5_SD_BOOT
+        kprintf("[NB] READY (t/b/p/k/g/G/a/r/h)\n");
+#else
         kprintf("[NB] READY (t/b/p/g/G/a/r/h)\n");
+#endif
         while (rd32le(bpiM5UartAddress()+0xc) & (1U << 20)) __asm__ volatile("yield");
         char command=rd32le(bpiM5UartAddress()+4) & 255;
         if (command=='t') runTests();
         else if (command=='b') blitterRepeatProbe();
         else if (command=='p') benchmark();
+#ifdef M5_SD_BOOT
+        else if (command=='k') {
+            if (!tests_passed) kprintf("[NB] BOOT REFUSED; run t and require complete PASS\n");
+            else {
+                m5_sd_requested=true;
+                kprintf("[SD] File Kickstart + real SD requested; reset then existing68k runtime\n");
+                return;
+            }
+        }
+#endif
 #ifdef M5_BUS_NATIVE
         else if (command=='o' || command=='v' || command=='f' || command=='c') {
             kprintf("[NB] Native path uses compile-time options; no runtime delay/profile dispatch\n");

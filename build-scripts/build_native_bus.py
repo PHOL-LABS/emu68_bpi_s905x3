@@ -11,7 +11,7 @@ import tempfile
 root=Path(__file__).resolve().parents[1]
 base=root/'build-m5'
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7'),default='native-bus')
+parser.add_argument('--release',choices=('native-bus','native-bus-v2','native-bus-v3','native-bus-v4','native-bus-v5','native-bus-v6','native-bus-v7','sd-boot-v1','sd-boot-v2'),default='native-bus')
 args=parser.parse_args()
 out=base/args.release
 out.mkdir(exist_ok=True)
@@ -30,6 +30,7 @@ names.update(str(p.relative_to(root)) for p in (root/'src/bananapi').glob('*') i
 names.update(str(p.relative_to(root)) for p in (root/'include/platform').glob('*m5*.h'))
 names.add('include/platform/m5_classic_bus.h')
 names.add('include/platform/m5_pistorm.h')
+if args.release.startswith('sd-boot-'): names.add('src/boards/68040.library.h')
 for name in sorted(names):
     (project/name).parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(root/name,project/name)
@@ -47,7 +48,9 @@ with (out/'build.txt').open('w') as log:
     for args in (
         ['cmake','-S',str(project),'-B',str(build),'-G','Ninja',
          '-DCMAKE_TOOLCHAIN_FILE='+str(project/'toolchains/aarch64-linux-gnu.cmake'),
-         '-DTARGET=bananapi-m5','-DVARIANT=pistorm-classic','-DCMAKE_EXPORT_COMPILE_COMMANDS=ON'],
+         '-DTARGET=bananapi-m5','-DVARIANT=pistorm-classic','-DCMAKE_EXPORT_COMPILE_COMMANDS=ON',
+         '-DM5_SD_BOOT='+('ON' if args.release.startswith('sd-boot-') else 'OFF'),
+         '-DM5_SD_DATA_DIR='+str(out)],
         ['cmake','--build',str(build),'-j6']):
         result=subprocess.run(args,env=env,stdout=log,stderr=subprocess.STDOUT)
         if result.returncode:

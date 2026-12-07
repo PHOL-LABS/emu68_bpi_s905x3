@@ -353,6 +353,18 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
             endif()
             add_compile_definitions(M5_BUS_CHECKS=$<BOOL:${M5_BUS_CHECKS}>
                 M5_BUS_STATS=$<BOOL:${M5_BUS_STATS}> M5_BUS_STROBE_WRITES=${M5_BUS_STROBE_WRITES})
+            option(M5_SD_BOOT "Include the pure68k M5 SD boot ROM" OFF)
+            if(M5_SD_BOOT)
+                set(M5_SD_DATA_DIR "" CACHE PATH "Private prepared SD ROM and Kickstart directory")
+                if(NOT EXISTS "${M5_SD_DATA_DIR}/m5_sd_files.h")
+                    message(FATAL_ERROR "Prepare private SD boot inputs with build_sd_boot.py")
+                endif()
+                add_compile_definitions(M5_SD_BOOT=1)
+                include_directories("${M5_SD_DATA_DIR}")
+                list(APPEND BASE_FILES src/bananapi/m5_sd_boot.c)
+                set_source_files_properties(src/bananapi/m5_sd_boot.c PROPERTIES
+                    OBJECT_DEPENDS "${M5_SD_DATA_DIR}/m5-sd.rom;${M5_SD_DATA_DIR}/kick-normalized.bin")
+            endif()
             include_directories(src/pistorm)
             # STATUS reads are called by the existing IRQ loop with live
             # 68k registers. Every transport/callback in that path must
