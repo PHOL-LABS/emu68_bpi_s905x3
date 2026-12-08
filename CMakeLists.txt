@@ -345,6 +345,8 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
             )
         elseif(${TARGET} STREQUAL "bananapi-m5" AND ${VARIANT} STREQUAL "pistorm-classic")
             add_compile_definitions(PISTORM_ANY_MODEL PISTORM_CLASSIC)
+            option(M5_DIAGNOSTICS "Build the interactive M5 hardware-test console" OFF)
+            add_compile_definitions(M5_DIAGNOSTICS=$<BOOL:${M5_DIAGNOSTICS}>)
             option(M5_BUS_CHECKS "Enable diagnostic checks in native M5 transactions" OFF)
             option(M5_BUS_STATS "Count native M5 MMIO operations" OFF)
             set(M5_BUS_STROBE_WRITES 1 CACHE STRING "GPIO writes per native WR high phase (1 or 3)")
@@ -381,8 +383,11 @@ if (${VARIANT} IN_LIST SUPPORTED_VARIANTS)
             list(APPEND BASE_FILES
                 src/bananapi/m5_classic_bus.c
                 src/bananapi/ps_m5_protocol.c
-                src/bananapi/m5_bus_validation.c
+                src/bananapi/m5_boot.c
             )
+            if(M5_DIAGNOSTICS)
+                list(APPEND BASE_FILES src/bananapi/m5_bus_validation.c)
+            endif()
         else()
             message(FATAL_ERROR "PiStorm variants are supported on raspi targets, only.")
         endif()

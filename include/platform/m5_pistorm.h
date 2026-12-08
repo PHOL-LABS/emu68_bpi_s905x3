@@ -15,3 +15,7 @@ static inline __attribute__((always_inline)) void m5BusRequire(bool success)
 #endif
 }
 void m5BusPrepareRuntime(void);
+void m5BusEnsureBlitterIdle(void);
+#if M5_DIAGNOSTICS
+void m5BusPrepareDiagnosticROM(void);
+#endif

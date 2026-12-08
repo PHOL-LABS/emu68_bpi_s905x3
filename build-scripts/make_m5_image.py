@@ -344,12 +344,57 @@ def make_image(kernel, dtb, bootloader, cpu_checks=False, gpio_probe=False, gpio
     return image, files
 
 
+def write_image(output, image, hdf=None):
+    """Write a new image; optionally append an unchanged RDB image at128MiB.
+
+    This is image construction only. AmigaOS accesses the raw partition
+    through the pure68k hardware driver, not an ARM file-backed device.
+    """
+    image = bytearray(image)
+    initial = None
+    if hdf is not None:
+        from m5_sd_prepare import read_rdb
+        read_rdb(hdf)  # Reject corrupt geometry/chains before creating output.
+        initial = hdf.stat()
+        if len(image) != IMAGE_SIZE:
+            raise ValueError('HDF container requires the128MiB M5 prefix')
+        struct.pack_into('<B3sB3sII', image, 462, 0, bytes(3), 0x76,
+                         bytes(3), IMAGE_SIZE // SECTOR, initial.st_size // SECTOR)
+    digest = hashlib.sha256(image)
+    with output.open('xb') as target:
+        target.write(image)
+        if hdf is not None:
+            copied = 0
+            with hdf.open('rb') as source:
+                while chunk := source.read(16 << 20):
+                    target.write(chunk)
+                    digest.update(chunk)
+                    copied += len(chunk)
+            final = hdf.stat()
+            if copied != initial.st_size or final.st_size != initial.st_size or final.st_mtime_ns != initial.st_mtime_ns:
+                raise ValueError('Source HDF changed while copying; output is incomplete')
+    return digest.hexdigest()
+
+
+def write_fat_update(output, files):
+    """New ZIP of boot files for an already partitioned M5 SD card."""
+    import zipfile
+    with zipfile.ZipFile(output, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    with output.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kernel", required=True, type=Path)
     parser.add_argument("--dtb", required=True, type=Path)
     parser.add_argument("--bootloader", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--hdf", type=Path, help="Append a private RDB/HDF raw partition; requires a matching M5_SD_BOOT kernel")
+    parser.add_argument("--diagnostics", action="store_true", help="Describe an explicitly compiled M5_DIAGNOSTICS=ON kernel")
+    parser.add_argument("--fat-update", action="store_true", help="Write a ZIP of boot files for an existing SD card; preserve its HDF partition")
     tests = parser.add_mutually_exclusive_group()
     tests.add_argument("--cpu-checks", action="store_true", help="Use the staged 68040 validation payloads")
     tests.add_argument("--gpio-probe", action="store_true", help="AO8 input/weak-pull-up probe; disconnect PiStorm")
@@ -366,13 +411,28 @@ def main():
     tests.add_argument("--cpld-checks", action="store_true", help="Standalone status/data/reset-feedback checks at nominal200MHz; Amiga disconnected")
     tests.add_argument("--amiga-reset", action="store_true", help="First installed Amiga reset/status test; external RESET held, STATUS0 only, no address requests")
     tests.add_argument("--rom-read", action="store_true", help="Installed DiagROM and optional RAM tests; automatic assertion, bounded reset release")
-    tests.add_argument("--native-bus", action="store_true", help="Native classic kernel console and gated fitted-ROM boot; no initrd")
+    tests.add_argument("--native-bus", action="store_true", help="Native classic automatic ROM boot; no initrd")
     args = parser.parse_args()
-    image, _ = make_image(args.kernel.read_bytes(), args.dtb.read_bytes(), args.bootloader.read_bytes(),
-                          args.cpu_checks, args.gpio_probe, args.gpio_loopback, args.pistorm_probe, args.straight_header, args.clock_probe, args.mclk_probe, args.cpld_clock, args.cpld_status, args.cpld_data, args.cpld_write, args.direct_clock, args.cpld_checks, args.amiga_reset, args.rom_read, args.native_bus)
-    with args.output.open("xb") as output:
-        output.write(image)
-    print(hashlib.sha256(image).hexdigest(), args.output)
+    if (args.hdf or args.diagnostics) and not args.native_bus:
+        parser.error('--hdf/--diagnostics require --native-bus')
+    if args.fat_update and (args.hdf or not args.native_bus):
+        parser.error('--fat-update requires --native-bus and an existing HDF partition, without --hdf')
+    readme = None
+    if args.native_bus:
+        readme = (
+            'Emu68 Banana Pi M5 / classic PiStorm evaluation image.\r\n'
+            'Use native Amiga video; M5 HDMI/RTG is not implemented.\r\n'
+            'UART1152008N1. JTAG remains input; existing CPLD firmware retained.\r\n'
+            + ('DIAGNOSTICS: t=full tests; after PASS k=embedded SD boot or g/G=fitted ROM.\r\n'
+               if args.diagnostics else
+               'AUTOMATIC BOOT: embedded Kickstart/SD when compiled in, otherwise fitted ROM.\r\n')
+            + ('PRIVATE: includes your HDF; do not redistribute OS/ROM content.\r\n' if args.hdf else '')
+            + 'Read docs/platforms/bananapi_m5_release.md for evaluation and recovery.\r\n'
+        ).encode('ascii')
+    image, files = make_image(args.kernel.read_bytes(), args.dtb.read_bytes(), args.bootloader.read_bytes(),
+                          args.cpu_checks, args.gpio_probe, args.gpio_loopback, args.pistorm_probe, args.straight_header, args.clock_probe, args.mclk_probe, args.cpld_clock, args.cpld_status, args.cpld_data, args.cpld_write, args.direct_clock, args.cpld_checks, args.amiga_reset, args.rom_read, args.native_bus, readme)
+    digest = write_fat_update(args.output, files) if args.fat_update else write_image(args.output, image, args.hdf)
+    print(digest, args.output)
 
 
 if __name__ == "__main__":

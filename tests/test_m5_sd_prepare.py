@@ -4,6 +4,11 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import hashlib
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'build-scripts'))
+from make_m5_image import write_image, write_fat_update, IMAGE_SIZE
 
 spec=importlib.util.spec_from_file_location('m5_sd_prepare',Path(__file__).resolve().parents[1]/'build-scripts/m5_sd_prepare.py')
 sd=importlib.util.module_from_spec(spec)
@@ -92,6 +97,44 @@ class SdInputTests(unittest.TestCase):
         struct.pack_into('>I',data,512+8,0)
         struct.pack_into('>I',data,512+8,(-sum(struct.unpack_from('>128I',data,512))) & 0xffffffff)
         with self.assertRaises(ValueError):self.read(data)
+
+    def test_raw_partition_packaging_preserves_hdf_and_refuses_overwrite(self):
+        original=self.image()
+        with tempfile.TemporaryDirectory() as d:
+            hdf=Path(d)/'disk.hdf';hdf.write_bytes(original)
+            output=Path(d)/'sd.img'
+            digest=write_image(output,bytes(IMAGE_SIZE),hdf)
+            with output.open('rb') as stream:
+                header=stream.read(512)
+                self.assertEqual(header[466],0x76)
+                self.assertEqual(struct.unpack_from('<II',header,470),(IMAGE_SIZE//512,len(original)//512))
+                stream.seek(IMAGE_SIZE)
+                self.assertEqual(stream.read(),original)
+                stream.seek(0)
+                self.assertEqual(hashlib.file_digest(stream,'sha256').hexdigest(),digest)
+            with self.assertRaises(FileExistsError):write_image(output,bytes(IMAGE_SIZE),hdf)
+            self.assertEqual(hdf.read_bytes(),original)
+
+    def test_invalid_hdf_is_rejected_before_output_creation(self):
+        data=self.image();data[100]^=1
+        with tempfile.TemporaryDirectory() as d:
+            hdf=Path(d)/'bad.hdf';hdf.write_bytes(data)
+            output=Path(d)/'sd.img'
+            with self.assertRaises(ValueError):write_image(output,bytes(IMAGE_SIZE),hdf)
+            self.assertFalse(output.exists())
+
+    def test_fat_update_zip_contains_exact_boot_files_and_refuses_overwrite(self):
+        import zipfile
+        files={'EMU68.IMG':b'kernel','M5.DTB':b'dtb','BOOT.SCR':b'boot'}
+        with tempfile.TemporaryDirectory() as d:
+            output=Path(d)/'update.zip'
+            digest=write_fat_update(output,files)
+            with zipfile.ZipFile(output) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(set(archive.namelist()),set(files))
+                for name,data in files.items():self.assertEqual(archive.read(name),data)
+            self.assertEqual(hashlib.sha256(output.read_bytes()).hexdigest(),digest)
+            with self.assertRaises(FileExistsError):write_fat_update(output,files)
 
 
 if __name__=='__main__':unittest.main()

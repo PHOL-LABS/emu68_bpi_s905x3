@@ -20,7 +20,6 @@
 static uint16_t saved_ram[SCRATCH_SIZE/2];
 static bool tests_passed;
 static bool shadow_requested;
-static bool blitter_initialized;
 static uint32_t verified_rom_crc;
 static uint16_t rom_shadow[0x80000/2] __attribute__((aligned(4096)));
 
@@ -239,30 +238,6 @@ static void blitterDelay(void* opaque, unsigned int us)
     m5BusDelayUs(us);
 }
 
-static void ensureBlitterIdle(void)
-{
-    const struct M5BlitterIO io={NULL,blitterRead,blitterWrite,blitterDelay};
-    if (!blitter_initialized) {
-        kprintf("[BI] COLD INIT BEGIN; DMA off, A-only one word; destination DMA disabled\n");
-        struct M5BlitterInit init=m5BlitterInitialize(&io,SCRATCH+0xf000,10000);
-        struct M5BlitterResult done=init.completion;
-        kprintf("[BI] initial=%04x disabled=%04x error=%u polls=%u busy_seen=%u IRQbefore=%04x IRQclear=%04x DMA=%04x IRQ=%04x\n",
-                init.initial,init.disabled,done.error,done.polls,done.busy_seen,
-                done.irq_before,done.irq_cleared,done.dma,done.irq);
-        kprintf("[BI] DMACONR=%04x INTREQR=%04x VPOSR=%04x VHPOSR=%04x\n",
-                ps_read_16_int(0xdff002),ps_read_16_int(0xdff01e),
-                ps_read_16_int(0xdff004),ps_read_16_int(0xdff006));
-        if (done.error) m5BusStop("cold A-only blitter initialization failed; no retry");
-        check("cold initialization DMA disabled",0xdff002,0,ps_read_16_int(0xdff002) & 0x07ff);
-        blitter_initialized=true;
-        kprintf("[BI] COLD INIT COMPLETE; actual fill/copy results still required\n");
-    }
-    struct M5BlitterIdle idle=m5BlitterEnsureIdle(&io,10000);
-    kprintf("[BD] INITIAL IDLE initial=%04x final=%04x drained=%u polls=%u timeout=%u\n",
-            idle.initial,idle.final,idle.drained,idle.polls,idle.timeout);
-    if (idle.timeout) m5BusStop("inherited blitter did not become idle; no blitter register programming attempted");
-}
-
 static void blitterDump(uint32_t source, uint32_t destination)
 {
     kprintf("[BD] DMACONR=%04x INTREQR=%04x INTENAR=%04x\n",
@@ -278,7 +253,7 @@ static void blitterTest(void)
 {
     const uint32_t source=SCRATCH+0x2000,destination=SCRATCH+0x4000;
     const struct M5BlitterIO io={NULL,blitterRead,blitterWrite,blitterDelay};
-    ensureBlitterIdle();
+    m5BusEnsureBlitterIdle();
     for (unsigned int i=0;i<2048;i++) ps_write_16_int(source+2*i,pattern(4,i));
     for (unsigned int operation=0;operation<2;operation++) {
         // D-only constant fill, then A->D copy; real Agnus DMA, not CPU copies.
@@ -337,7 +312,7 @@ static void blitterRepeatProbe(void)
     tests_passed=false;
     kprintf("[BD] REPEAT BEGIN; 8 rounds/16 blits; no ROM execution; does not unlock g\n");
     ps_pulse_reset();
-    ensureBlitterIdle();
+    m5BusEnsureBlitterIdle();
     exposeRam();
     for (unsigned int i=0;i<SCRATCH_SIZE/2;i++) saved_ram[i]=ps_read_16_int(SCRATCH+2*i);
     for (unsigned int round=0;round<8;round++) {
@@ -458,7 +433,7 @@ static void runTests(void)
     tests_passed=false;
     kprintf("[NB] NATIVE TESTS BEGIN; no guest ROM execution\n");
     ps_pulse_reset();
-    ensureBlitterIdle();
+    m5BusEnsureBlitterIdle();
     romTest();
     ramTest();
     interruptTest();
@@ -518,17 +493,8 @@ static void benchmark(void)
     assertReset();
 }
 
-void m5BusPrepareRuntime(void)
+void m5BusPrepareDiagnosticROM(void)
 {
-    // Called at EL1 after the existing reset pulse, before either CPU engine.
-    ensureBlitterIdle();
-    if (!m5BusAudit(&m5_classic_bus)) m5BusStop("GPIO audit failed");
-#ifdef M5_SD_BOOT
-    if (m5_sd_requested) {
-        m5SdBootPrepare();
-        return;
-    }
-#endif
     if (!shadow_requested) {
         kprintf("[RS] Physical-ROM baseline; all ROM accesses remain on the bus\n");
         return;

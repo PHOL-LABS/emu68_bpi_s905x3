@@ -1,9 +1,83 @@
 # Emu68
 M68K emulation for ARM
 
-Experimental Banana Pi M5 first-boot target: [build, SD image, UART and PiStorm2K adapter plan](docs/platforms/bananapi_m5.md).
-Installed M5/classic PiStorm target: [native bus validation and fitted-ROM boot](docs/platforms/bananapi_m5_native_bus.md). [Current hardware results](docs/platforms/bananapi_m5_hardware_results.md): DiagROM menu reported on A2000; cold-start blitter failure and very slow execution remain unresolved.
-[Next M5 build: v6 GPIO performance profile](docs/platforms/bananapi_m5_v6.md). V5 cold initialization, full tests and cached-ROM activation passed in the supplied run; execution remains slow.
+## Banana Pi BPI-M5 evaluation port
+
+This branch adds a bare-metal AArch64 port for the **BPI-M5 (S905X3)** and
+**classic PiStorm/PiStorm2K with EPM240**. On an Amiga2000, the user has
+reported Workbench, SysInfo and several demos running from the M5 SD card.
+The existing 68k CPU implementation and classic CPLD firmware are retained.
+See the [hardware result](docs/platforms/releases/m5-sd-boot-v2/validation.md).
+
+Normal builds boot automatically: an SD build starts its embedded
+Kickstart and HDF through a pure68k hardware driver; a ROM-only build
+starts the fitted Amiga ROM. Hardware diagnostics are compiled out by
+default; build with `-DM5_DIAGNOSTICS=ON` to retain the UART test console.
+
+To evaluate, follow the [M5 release/evaluation guide](docs/platforms/bananapi_m5_release.md):
+
+1. Prepare an SD image with the M5 signed bootloader and matching Emu68/DTB.
+   SD boot requires your own supported Kickstart and RDB/HDF inputs.
+2. Flash the raw `.img` using Win32DiskImager or another image writer;
+   use the existing validated board wiring/power arrangement.
+3. Power on and use the Amiga's native video. No serial commands are
+   required in the default build; optional UART is 115200 8N1.
+4. Record SysInfo scores, exact demo names, ROM version and the build ID.
+   The test console is available in a separate diagnostic build.
+
+This is an evaluation port: M5 HDMI/RTG, USB and networking drivers are
+not implemented; PiStorm32/PiStorm32-lite are not supported by this M5
+backend. The SD mount layout is prepared from the supplied HDF at build
+time. [CPU clock/overclocking guidance](docs/platforms/bananapi_m5_release.md#cpu-clock-and-overclocking)
+explains the current firmware limitations; there is no verified CPU
+overclock setting in this release.
+
+### Make an SD image from an HDF and Kickstart
+
+Run the following from this checkout on **Linux or Windows WSL2**, with
+the existing GCC15 AArch64/PowerPC toolchains, m68k GNU binutils, CMake,
+Ninja, dtc, gzip and Python 3.11 or newer available. See the [toolchain and signed
+M5 bootloader instructions](docs/platforms/bananapi_m5_release.md#build-from-a-source-checkout).
+On WSL, a Windows path such as `C:\Amiga\disk.hdf` is `/mnt/c/Amiga/disk.hdf`.
+Supply your own 512 KiB Kickstart and supported RDB/HDF smaller than 4 GiB:
+
+```sh
+git submodule update --init external/libdeflate external/capstone
+python3 build-scripts/build_sd_boot.py --prepare-only \
+  --hdf /path/to/disk.hdf --kick /path/to/kickstart.bin
+cmake -S . -B build-m5/eval-sd -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=toolchains/aarch64-linux-gnu.cmake \
+  -DTARGET=bananapi-m5 -DVARIANT=pistorm-classic \
+  -DM5_SD_BOOT=ON -DM5_SD_DATA_DIR="$PWD/build-m5/sd-release"
+cmake --build build-m5/eval-sd
+python3 build-scripts/make_m5_image.py --native-bus \
+  --kernel build-m5/eval-sd/Emu68.img \
+  --dtb build-m5/eval-sd/emu68-bananapi-m5.dtb \
+  --bootloader /path/to/u-boot.bin.sd.bin \
+  --hdf /path/to/disk.hdf --output /path/to/emu68-m5.img
+```
+
+Use the **same HDF** for both commands. The bootloader must be signed for
+the BPI-M5. These commands create a raw `.img`, preserving the original
+input files, and print its SHA256. Use a card large enough for the image
+(8 GB or larger for the exercised HDF). The image includes private ROM/OS
+content and is not a public redistribution artifact.
+
+**Windows:** open the `.img` in Win32DiskImager, select the SD card's
+drive letter, choose **Write**, then safely eject. If building in WSL,
+put the output under `/mnt/c/...` to access it from Windows.
+
+**Linux:** identify the SD card with `lsblk -o NAME,SIZE,MODEL,MOUNTPOINTS`,
+unmount its mounted partitions, and write the image to the whole card:
+
+```sh
+sudo dd if=/path/to/emu68-m5.img of=/dev/sdX bs=4M status=progress conv=fsync
+sync
+```
+
+Replace `/dev/sdX` with the actual SD device (for example `/dev/mmcblk0`),
+checking its identity carefully: writing the image replaces that card's
+contents. Reinsert it into the M5; the default build boots automatically.
 
 
 

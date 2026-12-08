@@ -12,6 +12,7 @@
 #include "globals.h"
 #include "ps_protocol.h"
 #include "platform/m5_pistorm.h"
+#include "platform/m5_sd_boot.h"
 #endif
 
 extern volatile uint8_t boot_lock;
@@ -59,13 +60,13 @@ static void checkFirmwareReservations(void)
 void bpiM5PrepareMemory(void)
 {
 #ifdef PISTORM_CLASSIC
-    // The validation/first-ROM target uses the fitted Amiga ROM. Legacy
+    // Classic builds use the fitted ROM or the board's embedded ROM. Legacy
     // Pi ROM-copy backing and VideoCore mappings use low physical RAM,
     // which is reserved firmware memory on M5, so refuse those modes.
     if (dt_find_property(dt_find_node("/chosen"),"linux,initrd-start") ||
         dt_find_property(dt_find_node("/emu68"),"vc4-mem") ||
         dt_find_property(dt_find_node("/emu68/defaults"),"fast-page-zero")) {
-        haltBoot("native M5 target requires fitted ROM, no initrd/VC4/fast-page-zero");
+        haltBoot("M5 classic target does not accept initrd/VC4/fast-page-zero; use M5_SD_BOOT for an embedded ROM");
     }
 #endif
     of_node_t* memory = dt_find_node("/memory");
@@ -125,7 +126,14 @@ void platform_post_init(void)
     globals.zorro_disable=true;
     globals.fast_page_zero=false;
     globals.block_c0=false;
+#if M5_DIAGNOSTICS
     m5BusValidationConsole();
+#elif defined(M5_SD_BOOT)
+    m5_sd_requested=true;
+    kprintf("[M5] Automatic boot: embedded Kickstart and pure68k SD driver\n");
+#else
+    kprintf("[M5] Automatic boot: fitted Amiga ROM\n");
+#endif
     ps_pulse_reset();
     m5BusPrepareRuntime();
 #else

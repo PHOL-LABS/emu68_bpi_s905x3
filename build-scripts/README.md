@@ -1,5 +1,13 @@
 # Building with docker made easy
 
+The current [M5 evaluation release guide](../docs/platforms/bananapi_m5_release.md)
+documents automatic boot, optional `M5_DIAGNOSTICS`, clean-checkout SD
+input preparation and image flashing. `build_sd_boot.py --prepare-only`
+and `make_m5_image.py --native-bus [--hdf ...]` are the portable path;
+`--fat-update` creates a ZIP for an existing card. The workspace-only
+`package_sd_boot.py`/`verify_sd_boot.py` preserve the historical SD-v2
+recipe; use `verify_m5_release.py` for the newer build configurations.
+
 For Banana Pi M5 bare-metal build, SD packaging and hardware-test details,
 see [the platform guide](../docs/platforms/bananapi_m5.md) and
 [native classic PiStorm guide](../docs/platforms/bananapi_m5_native_bus.md).

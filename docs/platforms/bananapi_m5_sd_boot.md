@@ -1,5 +1,10 @@
 # M5 SD boot v2
 
+This document records the diagnostic SD-v2 milestone. For the newer
+automatic boot builds, compile-time diagnostic option, current image
+recipes and evaluation instructions, use the
+[release guide](bananapi_m5_release.md).
+
 V7's installed-machine result is committed as `6e748f3`. Its image remains
 unchanged. This AI-assisted SD boot implementation has a user-reported
 installed A2000 result: Workbench and SysInfo run, and several demos
@@ -124,9 +129,12 @@ For further Workbench testing, run SysInfo and the chosen demos. Record
 the build ID, CPU/RAM results and demo names/settings. CPU-only scores
 and chipset/SD performance describe different paths.
 
-## Reproduce and inspect
+## Historical v2 build checks
 
-In the existing WSL environment, supply POSIX paths to the private inputs:
+The following recipe describes the v2 source state at commit `1b88a06`.
+The current scripts select separate automatic/diagnostic output
+directories; use the release guide when building the latest tree.
+In the original provisioned WSL environment, v2 used POSIX input paths:
 
 ```sh
 python3 build-scripts/build_sd_boot.py --hdf /path/to/4gb.hdf --kick /path/to/kick.a500a600a2000.46.143.bin

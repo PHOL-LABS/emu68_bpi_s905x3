@@ -2,7 +2,7 @@
 /include/ "emu68_bananapi_m5.dts"
 
 / {
-    model = "Banana Pi BPI-M5 (native classic PiStorm validation)";
+    model = "Banana Pi BPI-M5 (classic PiStorm)";
     soc@0 {
         ranges = <0xff000000 0xf2000000 0x01000000>;
     };
@@ -10,10 +10,6 @@
         disable-zorro;
         brcm-sdhc { status = "disabled"; };
         brcm-emmc { status = "disabled"; };
-        m5 {
-            // Supplied DiagROM V1.2.1, normalized 512 KiB CRC32. No ROM bytes.
-            rom-crc32 = <0x850209cd>;
-        };
         defaults {
             /delete-property/ enable-interpreter;
         };

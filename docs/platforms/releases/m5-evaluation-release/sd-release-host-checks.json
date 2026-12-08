@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "diagnostics": false,
+  "sd_boot": true,
+  "build_id": "f01bb29d600c954fa2fa695e610c9fa5aa72eba7",
+  "kernel_sha256": "dc4a550127bc910aa3c3fb0e870002c1eabb0d834d802cf1b37f3862f4169872",
+  "unchanged_CPU_MMU_bus_sources": [
+    "src/aarch64/start.c",
+    "src/aarch64/vectors.c",
+    "src/aarch64/mmu.c",
+    "src/ExecutionLoop.c",
+    "src/bananapi/ps_m5_protocol.c",
+    "src/bananapi/m5_classic_bus.c",
+    "include/platform/m5_bus_native.h"
+  ],
+  "vector_offsets_preserved": 16,
+  "real_time_assembly_checks": true,
+  "SD_payload_unchanged": true,
+  "hardware_validation": "PENDING: new automatic/diagnostic boot selection"
+}
