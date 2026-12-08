@@ -6,14 +6,14 @@ M68K emulation for ARM
 This branch adds a bare-metal AArch64 port for the **BPI-M5 (S905X3)** and
 **classic PiStorm/PiStorm2K with EPM240**. On an Amiga2000, Workbench, SysInfo and several demos are running from the M5 SD card.
 The existing 68k CPU implementation and classic CPLD firmware are retained.
-See the [hardware result](docs/platforms/releases/m5-sd-boot-v2/validation.md).
+See commit history and particularly the folder docs\platforms\releases for more information on how the AI-assisted development was done. 
 
 Normal builds boot automatically: an SD build starts its embedded
 Kickstart and HDF through a pure68k hardware driver; a ROM-only build
 starts the fitted Amiga ROM. Hardware diagnostics are compiled out by
 default; build with `-DM5_DIAGNOSTICS=ON` to retain the UART test console.
 
-To evaluate, follow the [M5 release/evaluation guide](docs/platforms/bananapi_m5_release.md):
+To evaluate:
 
 1. Prepare an SD image with the M5 signed bootloader and matching Emu68/DTB.
    SD boot requires your own supported Kickstart and RDB/HDF inputs.
@@ -27,9 +27,7 @@ To evaluate, follow the [M5 release/evaluation guide](docs/platforms/bananapi_m5
 This is an evaluation port: M5 HDMI/RTG, USB and networking drivers are
 not implemented; PiStorm32/PiStorm32-lite are not supported by this M5
 backend. The SD mount layout is prepared from the supplied HDF at build
-time. [CPU clock/overclocking guidance](docs/platforms/bananapi_m5_release.md#cpu-clock-and-overclocking)
-explains the current firmware limitations; there is no verified CPU
-overclock setting in this release.
+time. 
 
 ### Make an SD image from an HDF and Kickstart
 
