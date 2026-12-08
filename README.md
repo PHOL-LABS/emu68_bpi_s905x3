@@ -4,8 +4,7 @@ M68K emulation for ARM
 ## Banana Pi BPI-M5 evaluation port
 
 This branch adds a bare-metal AArch64 port for the **BPI-M5 (S905X3)** and
-**classic PiStorm/PiStorm2K with EPM240**. On an Amiga2000, the user has
-reported Workbench, SysInfo and several demos running from the M5 SD card.
+**classic PiStorm/PiStorm2K with EPM240**. On an Amiga2000, Workbench, SysInfo and several demos are running from the M5 SD card.
 The existing 68k CPU implementation and classic CPLD firmware are retained.
 See the [hardware result](docs/platforms/releases/m5-sd-boot-v2/validation.md).
 
