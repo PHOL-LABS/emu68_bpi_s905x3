@@ -29,6 +29,20 @@ not implemented; PiStorm32/PiStorm32-lite are not supported by this M5
 backend. The SD mount layout is prepared from the supplied HDF at build
 time. 
 
+### Photos from the Amiga 2000 hardware tests
+
+The following photos document the BPI-M5 port operating with the custom
+classic PiStorm2K (EPM240) in an Amiga 2000. Screen output uses the
+Amiga's native video. Click a photo to view it at full size.
+
+| BPI-M5 and PiStorm2K installed in the Amiga 2000 | Kickstart 3.1.4 (46.143) insert-disk screen |
+| --- | --- |
+| [<img src="images/bpi2.jpg" alt="BPI-M5 mounted on PiStorm2K inside the Amiga 2000" height="260">](images/bpi2.jpg) | [<img src="images/bpi1.jpg" alt="Kickstart 3.1.4 insert-disk screen on the test monitor" height="260">](images/bpi1.jpg) |
+
+| SysInfo 4.0 running on the test machine | Demo output on the test machine |
+| --- | --- |
+| [<img src="images/bpi3.jpg" alt="SysInfo 4.0 displaying system information and speed-test results" height="260">](images/bpi3.jpg) | [<img src="images/bpi4.jpg" alt="Amiga demo graphics displayed during the BPI-M5 hardware tests" height="260">](images/bpi4.jpg) |
+
 ### Make an SD image from an HDF and Kickstart
 
 Run the following from this checkout on **Linux or Windows WSL2**, with
